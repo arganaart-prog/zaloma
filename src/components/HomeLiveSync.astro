@@ -7,13 +7,17 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../data/supabaseConfig';
     if (!targetCityName) return true;
     var tNorm = String(targetCityName).toLowerCase();
     if (tNorm.indexOf('mana saja') !== -1) return true;
-    var pNorm = String(productCity || 'Malang Raya').toLowerCase();
-    if (pNorm.indexOf('mana saja') !== -1 || pNorm.indexOf('seluruh indonesia') !== -1) return true;
-    if (pNorm === tNorm) return true;
-    if (tNorm.indexOf('malang raya') !== -1 && (pNorm.indexOf('malang') !== -1 || pNorm.indexOf('batu') !== -1)) return true;
-    if (pNorm.indexOf('malang raya') !== -1 && (tNorm.indexOf('malang') !== -1 || tNorm.indexOf('batu') !== -1)) return true;
-    if (pNorm.indexOf(tNorm) !== -1 || tNorm.indexOf(pNorm) !== -1) return true;
-    return false;
+    var cities = String(productCity || 'Malang Raya')
+      .split(/,(?![^()]*\))/)
+      .map(function(c) { return c.trim().toLowerCase(); })
+      .filter(Boolean);
+    return cities.some(function(pNorm) {
+      if (pNorm.indexOf('mana saja') !== -1 || pNorm.indexOf('seluruh indonesia') !== -1) return true;
+      if (pNorm === tNorm) return true;
+      if (tNorm.indexOf('malang raya') !== -1 && (pNorm.indexOf('malang') !== -1 || pNorm.indexOf('batu') !== -1)) return true;
+      if (pNorm.indexOf('malang raya') !== -1 && (tNorm.indexOf('malang') !== -1 || tNorm.indexOf('batu') !== -1)) return true;
+      return pNorm.indexOf(tNorm) !== -1 || tNorm.indexOf(pNorm) !== -1;
+    });
   }
 
   function stripCitySuffix(value) {

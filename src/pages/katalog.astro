@@ -153,11 +153,16 @@ const dynamicCategories = mergeCategories(configCategories, deriveCategoriesFrom
     if (!selectedCityName) return true;
     const target = selectedCityName.toLowerCase();
     if (target.includes('mana saja')) return true;
-    const product = String(productCity || 'Malang Raya').toLowerCase();
-    if (product.includes('mana saja') || product.includes('seluruh indonesia') || product === target) return true;
-    if (target.includes('malang raya') && (product.includes('malang') || product.includes('batu'))) return true;
-    if (product.includes('malang raya') && (target.includes('malang') || target.includes('batu'))) return true;
-    return product.includes(target) || target.includes(product);
+    const cities = String(productCity || 'Malang Raya')
+      .split(/,(?![^()]*\))/)
+      .map(c => c.trim().toLowerCase())
+      .filter(Boolean);
+    return cities.some(product => {
+      if (product.includes('mana saja') || product.includes('seluruh indonesia') || product === target) return true;
+      if (target.includes('malang raya') && (product.includes('malang') || product.includes('batu'))) return true;
+      if (product.includes('malang raya') && (target.includes('malang') || target.includes('batu'))) return true;
+      return product.includes(target) || target.includes(product);
+    });
   }
 
   if (selectedCityName) {

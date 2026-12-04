@@ -373,26 +373,9 @@ function withBase(path: string): string {
                       </button>
                     </div>
                   </div>
-                  <select 
-                    id="prod-city" 
-                    required
-                    class="w-full px-4 py-3 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
-                  >
-                    <option value="" disabled>Pilih Wilayah / Kota Pengiriman...</option>
-                    <option value="__ADD_NEW_CITY__" class="font-semibold text-primary">➕ + Tambah Kota Pengiriman Baru...</option>
-                    <option value="Malang Raya (Kota Malang, Kab. Malang, Kota Batu)" selected>📍 Malang Raya (Kota Malang, Kab. Malang, Kota Batu)</option>
-                    <option value="Bisa Dikirim ke Mana Saja">🌍 Bisa Dikirim ke Mana Saja</option>
-                    <option value="Kota Malang">📍 Kota Malang</option>
-                    <option value="Kota Batu">📍 Kota Batu</option>
-                    <option value="Kabupaten Malang">📍 Kabupaten Malang</option>
-                    <option value="Surabaya">📍 Surabaya</option>
-                    <option value="Sidoarjo">📍 Sidoarjo</option>
-                    <option value="Gresik">📍 Gresik</option>
-                    <option value="Pasuruan">📍 Pasuruan</option>
-                    <option value="Kediri">📍 Kediri</option>
-                    <option value="Blitar">📍 Blitar</option>
-                  </select>
-                  <p class="text-xs text-slate-400 mt-1.5">Pilih kota pengiriman atau klik "+ Tambah Kota" untuk menambah wilayah baru.</p>
+                  <input type="hidden" id="prod-city" value="Malang Raya (Kota Malang, Kab. Malang, Kota Batu)" />
+                  <div id="prod-city-picker" class="custom-dropdown-root relative w-full"></div>
+                  <p class="text-xs text-slate-400 mt-1.5">Bisa pilih lebih dari 1 kota pengiriman, atau klik "+ Tambah Kota" untuk menambah wilayah baru.</p>
                 </div>
 
                 <div>
@@ -862,6 +845,14 @@ function withBase(path: string): string {
               <span class="mb-1 block text-xs font-semibold text-slate-600">Tanggal</span>
               <input id="finance-date" type="date" required class="min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-primary" />
             </label>
+            <label class="lg:col-span-1">
+              <span class="mb-1 block text-xs font-semibold text-slate-600">No. Invoice</span>
+              <input id="finance-invoice-no" type="text" required maxlength="30" placeholder="INV-20261128-001" class="min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-primary" />
+            </label>
+            <label class="sm:col-span-2 lg:col-span-2">
+              <span class="mb-1 block text-xs font-semibold text-slate-600">Nama Pelanggan</span>
+              <input id="finance-customer" type="text" required maxlength="140" placeholder="Contoh: PT. Maju Jaya" class="min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-primary" />
+            </label>
             <label class="sm:col-span-2 lg:col-span-2">
               <span class="mb-1 block text-xs font-semibold text-slate-600">Produk</span>
               <input id="finance-product" type="text" required maxlength="140" placeholder="Contoh: Bunga papan duka cita" class="min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-primary" />
@@ -873,6 +864,14 @@ function withBase(path: string): string {
             <label>
               <span class="mb-1 block text-xs font-semibold text-slate-600">Jumlah</span>
               <input id="finance-qty" type="number" required min="1" step="1" value="1" class="min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-primary" />
+            </label>
+            <label class="sm:col-span-2 lg:col-span-2">
+              <span class="mb-1 block text-xs font-semibold text-slate-600">Metode Pembayaran</span>
+              <select id="finance-payment-method" class="min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-primary cursor-pointer">
+                <option value="Transfer Bank">Transfer Bank</option>
+                <option value="QRIS">QRIS</option>
+                <option value="Tunai">Tunai</option>
+              </select>
             </label>
             <div class="flex items-end">
               <button type="submit" class="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-dark">Tambah</button>
@@ -889,12 +888,15 @@ function withBase(path: string): string {
                 <thead class="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th class="px-4 py-3">Tanggal</th>
+                    <th class="px-4 py-3">No. Invoice</th>
+                    <th class="px-4 py-3">Pelanggan</th>
                     <th class="px-4 py-3">Produk</th>
                     <th class="px-4 py-3">Harga</th>
                     <th class="px-4 py-3">Jumlah</th>
                     <th class="px-4 py-3">Total</th>
+                    <th class="px-4 py-3">Metode</th>
                     <th class="px-4 py-3">Catatan</th>
-                    <th class="px-4 py-3"></th>
+                    <th class="px-4 py-3">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="finance-table-body"></tbody>
@@ -991,21 +993,9 @@ function withBase(path: string): string {
                 </button>
               </div>
             </div>
-            <select id="edit-prod-city" required class="w-full px-4 py-3 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer">
-              <option value="" disabled>Pilih Wilayah / Kota Pengiriman...</option>
-              <option value="__ADD_NEW_CITY__" class="font-semibold text-primary">➕ + Tambah Kota Pengiriman Baru...</option>
-              <option value="Malang Raya (Kota Malang, Kab. Malang, Kota Batu)" selected>📍 Malang Raya (Kota Malang, Kab. Malang, Kota Batu)</option>
-              <option value="Bisa Dikirim ke Mana Saja">🌍 Bisa Dikirim ke Mana Saja</option>
-              <option value="Kota Malang">📍 Kota Malang</option>
-              <option value="Kota Batu">📍 Kota Batu</option>
-              <option value="Kabupaten Malang">📍 Kabupaten Malang</option>
-              <option value="Surabaya">📍 Surabaya</option>
-              <option value="Sidoarjo">📍 Sidoarjo</option>
-              <option value="Gresik">📍 Gresik</option>
-              <option value="Pasuruan">📍 Pasuruan</option>
-              <option value="Kediri">📍 Kediri</option>
-              <option value="Blitar">📍 Blitar</option>
-            </select>
+            <input type="hidden" id="edit-prod-city" value="" />
+            <div id="edit-prod-city-picker" class="custom-dropdown-root relative w-full"></div>
+            <p class="text-xs text-slate-400 mt-1.5">Bisa pilih lebih dari 1 kota pengiriman.</p>
           </div>
 
           <div>
@@ -1827,7 +1817,7 @@ function withBase(path: string): string {
           const isHidden = menu.classList.contains('hidden');
           document.querySelectorAll('.custom-dropdown-menu').forEach(m => m.classList.add('hidden'));
           document.querySelectorAll('.dropdown-arrow').forEach(a => a.style.transform = 'rotate(0deg)');
-          document.querySelectorAll('.custom-dropdown-btn').forEach(b => b.classList.remove('border-primary', 'ring-1', 'ring-primary/20'));
+          document.querySelectorAll('.custom-dropdown-btn, .multi-city-trigger').forEach(b => b.classList.remove('border-primary', 'ring-1', 'ring-primary/20'));
 
           if (isHidden) {
             renderItems();
@@ -1950,7 +1940,7 @@ function withBase(path: string): string {
         if (!e.target.closest('.custom-dropdown-root')) {
           document.querySelectorAll('.custom-dropdown-menu').forEach(m => m.classList.add('hidden'));
           document.querySelectorAll('.dropdown-arrow').forEach(a => a.style.transform = 'rotate(0deg)');
-          document.querySelectorAll('.custom-dropdown-btn').forEach(b => b.classList.remove('border-primary', 'ring-1', 'ring-primary/20'));
+          document.querySelectorAll('.custom-dropdown-btn, .multi-city-trigger').forEach(b => b.classList.remove('border-primary', 'ring-1', 'ring-primary/20'));
         }
       });
 
@@ -2346,7 +2336,7 @@ function withBase(path: string): string {
           if (typeof updateCityDropdowns === 'function') updateCityDropdowns();
           if (typeof updateSizeDropdowns === 'function') updateSizeDropdowns();
           syncCustomDropdown('prod-category');
-          syncCustomDropdown('prod-city');
+          syncMultiCityPicker('prod-city', 'prod-city-picker');
           syncCustomDropdown('prod-size');
         }
       }
@@ -2731,17 +2721,24 @@ function withBase(path: string): string {
           ? sorted.map((row) => `
             <tr class="border-t border-slate-100">
               <td class="px-4 py-3 whitespace-nowrap text-slate-700">${calendarEscape(row.date)}</td>
-              <td class="px-4 py-3 font-semibold text-slate-900">${calendarEscape(row.product)}</td>
+              <td class="px-4 py-3 text-slate-700 font-mono text-xs">${calendarEscape(row.invoiceNo || '—')}</td>
+              <td class="px-4 py-3 font-semibold text-slate-900">${calendarEscape(row.customer || '—')}</td>
+              <td class="px-4 py-3 text-slate-700">${calendarEscape(row.product)}</td>
               <td class="px-4 py-3 whitespace-nowrap">${formatRupiah(row.amount)}</td>
               <td class="px-4 py-3">${Number(row.qty) || 0}</td>
               <td class="px-4 py-3 whitespace-nowrap font-semibold text-primary">${formatRupiah(financeRowTotal(row))}</td>
-              <td class="px-4 py-3 text-slate-500">${calendarEscape(row.note || '—')}</td>
-              <td class="px-4 py-3 text-right">
-                <button type="button" data-finance-delete="${calendarEscape(row.id)}" class="text-xs font-semibold text-rose-600 hover:text-rose-700">Hapus</button>
+              <td class="px-4 py-3 text-slate-600 text-xs">${calendarEscape(row.paymentMethod || '—')}</td>
+              <td class="px-4 py-3 text-slate-500 text-xs">${calendarEscape(row.note || '—')}</td>
+              <td class="px-4 py-3 text-right whitespace-nowrap">
+                <button type="button" onclick="generateKwitansi('${calendarEscape(row.id)}')" class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary-dark mr-2 cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                  Kwitansi
+                </button>
+                <button type="button" data-finance-delete="${calendarEscape(row.id)}" class="text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer">Hapus</button>
               </td>
             </tr>
           `).join('')
-          : `<tr><td colspan="7" class="px-4 py-8 text-center text-sm text-slate-500">Belum ada pemasukan. Tambah baris, atau impor file Excel.</td></tr>`;
+          : `<tr><td colspan="10" class="px-4 py-8 text-center text-sm text-slate-500">Belum ada pemasukan. Tambah baris, atau impor file Excel.</td></tr>`;
 
         const today = financeTodayIso();
         const weekStart = new Date();
@@ -2759,36 +2756,57 @@ function withBase(path: string): string {
           .sort((a, b) => String(a.date).localeCompare(String(b.date)))
           .map((row) => ({
             Tanggal: row.date,
+            'No. Invoice': row.invoiceNo || '',
+            'No. Kwitansi': row.kwitansiNo || '',
+            Pelanggan: row.customer || '',
             Produk: row.product,
             Harga: Number(row.amount) || 0,
             Jumlah: Number(row.qty) || 0,
             Total: financeRowTotal(row),
+            'Metode Pembayaran': row.paymentMethod || '',
             Catatan: row.note || ''
           }));
       }
 
       financeForm?.addEventListener('submit', (event) => {
         event.preventDefault();
+        const invoiceNo = document.getElementById('finance-invoice-no')?.value.trim();
+        const customer = document.getElementById('finance-customer')?.value.trim();
         const product = financeProductInput.value.trim();
         const amount = Number(financeAmountInput.value);
         const qty = Number(financeQtyInput.value);
-        if (!financeDateInput.value || !product || !Number.isFinite(amount) || amount < 0 || !Number.isFinite(qty) || qty < 1) {
-          showToast('Lengkapi tanggal, produk, harga, dan jumlah.', 'error');
+        const paymentMethod = document.getElementById('finance-payment-method')?.value || 'Transfer Bank';
+        
+        if (!financeDateInput.value || !invoiceNo || !customer || !product || !Number.isFinite(amount) || amount < 0 || !Number.isFinite(qty) || qty < 1) {
+          showToast('Lengkapi tanggal, no. invoice, pelanggan, produk, harga, dan jumlah.', 'error');
           return;
         }
+        
+        // Auto-generate nomor kwitansi
+        const kwitansiNo = `KWT-${financeDateInput.value.replace(/-/g, '')}-${String(financeRows.length + 1).padStart(3, '0')}`;
+        
         financeRows.push({
           id: crypto.randomUUID(),
           date: financeDateInput.value,
+          invoiceNo,
+          kwitansiNo,
+          customer,
           product,
           amount,
           qty,
+          paymentMethod,
           note: financeNoteInput.value.trim()
         });
         saveFinanceRows();
+        
+        // Clear form
+        document.getElementById('finance-invoice-no').value = '';
+        document.getElementById('finance-customer').value = '';
         financeProductInput.value = '';
         financeAmountInput.value = '';
         financeQtyInput.value = '1';
         financeNoteInput.value = '';
+        
         renderFinanceLedger();
         showToast('Pemasukan ditambahkan. Unduh Excel untuk menyimpan salinan file.');
       });
@@ -2808,10 +2826,14 @@ function withBase(path: string): string {
         }
         const sheet = window.XLSX.utils.json_to_sheet(financeWorkbookRows().length ? financeWorkbookRows() : [{
           Tanggal: '',
+          'No. Invoice': '',
+          'No. Kwitansi': '',
+          Pelanggan: '',
           Produk: '',
           Harga: '',
           Jumlah: '',
           Total: '',
+          'Metode Pembayaran': '',
           Catatan: ''
         }]);
         const book = window.XLSX.utils.book_new();
@@ -2848,12 +2870,30 @@ function withBase(path: string): string {
               if (parsed && parsed[1].length === 4) date = `${parsed[1]}-${parsed[2]}-${parsed[3]}`;
               else if (parsed) date = `${parsed[3]}-${String(parsed[2]).padStart(2, '0')}-${String(parsed[1]).padStart(2, '0')}`;
             }
+            
+            const invoiceNo = String(record['No. Invoice'] ?? record.invoice ?? record.Invoice ?? '').trim();
+            const kwitansiNo = String(record['No. Kwitansi'] ?? record.kwitansi ?? record.Receipt ?? '').trim();
+            const customer = String(record.Pelanggan ?? record.pelanggan ?? record.Customer ?? '').trim();
             const product = String(record.Produk ?? record.produk ?? record.Product ?? '').trim();
             const amount = Number(String(record.Harga ?? record.harga ?? record.Amount ?? '').replace(/[^\d.-]/g, ''));
             const qty = Number(record.Jumlah ?? record.jumlah ?? record.Qty ?? 1) || 1;
+            const paymentMethod = String(record['Metode Pembayaran'] ?? record.metode ?? record.PaymentMethod ?? 'Transfer Bank').trim();
             const note = String(record.Catatan ?? record.catatan ?? record.Note ?? '').trim();
+            
             if (!date || !product || !Number.isFinite(amount)) return null;
-            return { id: crypto.randomUUID(), date, product, amount, qty, note };
+            
+            return { 
+              id: crypto.randomUUID(), 
+              date, 
+              invoiceNo: invoiceNo || `INV-${date.replace(/-/g, '')}-${Math.floor(Math.random() * 999)}`,
+              kwitansiNo: kwitansiNo || `KWT-${date.replace(/-/g, '')}-${Math.floor(Math.random() * 999)}`,
+              customer: customer || 'Pelanggan',
+              product, 
+              amount, 
+              qty, 
+              paymentMethod,
+              note 
+            };
           }).filter(Boolean);
 
           if (!imported.length) {
@@ -4276,43 +4316,337 @@ function withBase(path: string): string {
         updateCityBadges();
       }
 
-      function updateCityDropdowns() {
-        const prodCity = document.getElementById('prod-city');
-        const editCity = document.getElementById('edit-prod-city');
+      function parseCityList(cityValue) {
+        return String(cityValue || '')
+          .split(/,(?![^()]*\))/)
+          .map(s => s.trim())
+          .filter(Boolean);
+      }
 
-        const prevProdCity = prodCity ? prodCity.value : '';
-        const prevEditCity = editCity ? editCity.value : '';
+      function initMultiCityPicker(inputId, pickerId) {
+        const input = document.getElementById(inputId);
+        const container = document.getElementById(pickerId);
+        if (!input || !container) return;
 
-        const optionsHtml = citiesList.map(c => {
-          const val = typeof c === 'string' ? c : c.name;
-          const isWorldwide = val.includes('Mana Saja');
-          const icon = isWorldwide ? '🌍 ' : '📍 ';
-          return `<option value="${val}">${icon}${val}</option>`;
-        }).join('');
+        if (container.dataset.initialized === 'true') {
+          syncMultiCityPicker(inputId, pickerId);
+          return;
+        }
+        container.dataset.initialized = 'true';
 
-        const fullOptions = '<option value="" disabled selected>Pilih Wilayah / Kota Pengiriman...</option>' +
-          '<option value="__ADD_NEW_CITY__" class="font-semibold text-primary">➕ + Tambah Kota Pengiriman Baru...</option>' +
-          optionsHtml;
+        const trigger = document.createElement('div');
+        trigger.tabIndex = 0;
+        trigger.setAttribute('role', 'button');
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.className = 'multi-city-trigger w-full min-h-[42px] flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white text-slate-800 hover:border-primary/60 focus:outline-none focus:ring-1 focus:ring-primary/20 transition-all cursor-pointer shadow-2xs select-none';
 
-        if (prodCity) {
-          prodCity.innerHTML = fullOptions;
-          if (prevProdCity && citiesList.some(c => (typeof c === 'string' ? c : c.name) === prevProdCity)) {
-            prodCity.value = prevProdCity;
-          } else if (citiesList.length > 0) {
-            prodCity.value = typeof citiesList[0] === 'string' ? citiesList[0] : citiesList[0].name;
+        const chipsWrap = document.createElement('div');
+        chipsWrap.className = 'multi-city-chips flex flex-wrap items-center gap-1.5 flex-1 min-w-0';
+
+        const rightMeta = document.createElement('div');
+        rightMeta.className = 'flex items-center gap-1.5 shrink-0';
+
+        const countBadge = document.createElement('span');
+        countBadge.className = 'multi-city-count hidden px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-bold text-[10px]';
+
+        const arrow = document.createElement('span');
+        arrow.className = 'dropdown-arrow text-slate-400 text-[10px] transition-transform duration-200';
+        arrow.textContent = '▼';
+
+        rightMeta.appendChild(countBadge);
+        rightMeta.appendChild(arrow);
+        trigger.appendChild(chipsWrap);
+        trigger.appendChild(rightMeta);
+
+        const menu = document.createElement('div');
+        menu.className = 'custom-dropdown-menu multi-city-menu hidden absolute top-[calc(100%+4px)] left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-xl z-50 p-2 space-y-1.5 animate-modal-pop';
+        menu.style.boxShadow = '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)';
+
+        container.appendChild(trigger);
+        container.appendChild(menu);
+
+        let searchQuery = '';
+
+        function getSelected() {
+          return parseCityList(input.value);
+        }
+
+        function setSelected(list) {
+          const unique = [];
+          const seen = new Set();
+          list.forEach(item => {
+            const clean = String(item || '').trim();
+            if (clean && !seen.has(clean.toLowerCase())) {
+              seen.add(clean.toLowerCase());
+              unique.push(clean);
+            }
+          });
+          input.value = unique.join(', ');
+          renderChips();
+          renderMenuItems();
+        }
+
+        function renderChips() {
+          const selected = getSelected();
+          chipsWrap.innerHTML = '';
+
+          if (selected.length === 0) {
+            const ph = document.createElement('span');
+            ph.className = 'text-slate-400 font-normal py-0.5';
+            ph.textContent = 'Pilih 1 atau lebih wilayah / kota pengiriman...';
+            chipsWrap.appendChild(ph);
+            countBadge.classList.add('hidden');
+            return;
+          }
+
+          selected.forEach(cityName => {
+            const isWorldwide = cityName.includes('Mana Saja');
+            const chip = document.createElement('span');
+            chip.className = 'inline-flex items-center gap-1 max-w-full px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 font-semibold text-[11px] leading-tight';
+
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'truncate max-w-[200px]';
+            labelSpan.textContent = `${isWorldwide ? '🌍' : '📍'} ${cityName}`;
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.setAttribute('aria-label', `Hapus ${cityName}`);
+            removeBtn.className = 'ml-0.5 text-primary/70 hover:text-primary font-bold text-xs leading-none cursor-pointer px-0.5';
+            removeBtn.textContent = '×';
+            removeBtn.addEventListener('click', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setSelected(getSelected().filter(c => c !== cityName));
+            });
+
+            chip.appendChild(labelSpan);
+            chip.appendChild(removeBtn);
+            chipsWrap.appendChild(chip);
+          });
+
+          if (selected.length > 1) {
+            countBadge.textContent = `${selected.length} kota`;
+            countBadge.classList.remove('hidden');
+          } else {
+            countBadge.classList.add('hidden');
           }
         }
 
-        if (editCity) {
-          editCity.innerHTML = fullOptions;
-          if (prevEditCity && citiesList.some(c => (typeof c === 'string' ? c : c.name) === prevEditCity)) {
-            editCity.value = prevEditCity;
+        function renderMenuItems() {
+          const selected = getSelected();
+          const selectedLower = new Set(selected.map(s => s.toLowerCase()));
+
+          const availableNames = citiesList.map(c => typeof c === 'string' ? c : c.name).filter(Boolean);
+          const allOptions = [...availableNames];
+          selected.forEach(s => {
+            if (!allOptions.some(opt => opt.toLowerCase() === s.toLowerCase())) {
+              allOptions.push(s);
+            }
+          });
+
+          menu.innerHTML = '';
+
+          // Add new city shortcut
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.className = 'w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-primary bg-primary/5 hover:bg-primary/10 border border-primary/20 transition-colors flex items-center justify-between cursor-pointer';
+          addBtn.textContent = '➕ + Tambah Kota Pengiriman Baru...';
+          addBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            closeMenu();
+            openAddCityModal();
+          });
+          menu.appendChild(addBtn);
+
+          // Search input when there are multiple cities
+          if (allOptions.length > 5) {
+            const searchInput = document.createElement('input');
+            searchInput.type = 'text';
+            searchInput.value = searchQuery;
+            searchInput.placeholder = 'Cari kota...';
+            searchInput.className = 'w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-primary';
+            searchInput.addEventListener('click', (e) => e.stopPropagation());
+            searchInput.addEventListener('input', (e) => {
+              searchQuery = e.target.value;
+              renderListOnly();
+            });
+            menu.appendChild(searchInput);
           }
+
+          const listWrap = document.createElement('div');
+          listWrap.className = 'max-h-48 overflow-y-auto space-y-0.5 pr-0.5';
+          menu.appendChild(listWrap);
+
+          function renderListOnly() {
+            listWrap.innerHTML = '';
+            const q = searchQuery.trim().toLowerCase();
+            const filtered = q ? allOptions.filter(opt => opt.toLowerCase().includes(q)) : allOptions;
+
+            if (filtered.length === 0) {
+              const emptyEl = document.createElement('div');
+              emptyEl.className = 'px-3 py-3 text-center text-xs text-slate-400';
+              emptyEl.textContent = 'Kota tidak ditemukan.';
+              listWrap.appendChild(emptyEl);
+              return;
+            }
+
+            filtered.forEach(cityName => {
+              const isChecked = selectedLower.has(cityName.toLowerCase());
+              const isWorldwide = cityName.includes('Mana Saja');
+
+              const row = document.createElement('label');
+              row.className = `w-full px-2.5 py-2 rounded-lg text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer select-none ${isChecked ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-700 hover:bg-slate-100'}`;
+
+              const left = document.createElement('div');
+              left.className = 'flex items-center gap-2 min-w-0';
+
+              const cb = document.createElement('input');
+              cb.type = 'checkbox';
+              cb.checked = isChecked;
+              cb.className = 'w-3.5 h-3.5 rounded text-primary border-slate-300 focus:ring-primary/30 cursor-pointer shrink-0';
+
+              const txt = document.createElement('span');
+              txt.className = 'truncate';
+              txt.textContent = `${isWorldwide ? '🌍' : '📍'} ${cityName}`;
+
+              left.appendChild(cb);
+              left.appendChild(txt);
+              row.appendChild(left);
+
+              if (isChecked) {
+                const checkMark = document.createElement('span');
+                checkMark.className = 'text-primary font-bold text-xs shrink-0';
+                checkMark.textContent = '✓';
+                row.appendChild(checkMark);
+              }
+
+              cb.addEventListener('change', (e) => {
+                e.stopPropagation();
+                const current = getSelected();
+                if (cb.checked) {
+                  setSelected([...current, cityName]);
+                } else {
+                  setSelected(current.filter(c => c.toLowerCase() !== cityName.toLowerCase()));
+                }
+              });
+
+              row.addEventListener('click', (e) => {
+                e.stopPropagation();
+              });
+
+              listWrap.appendChild(row);
+            });
+          }
+
+          renderListOnly();
+
+          // Footer actions
+          const footer = document.createElement('div');
+          footer.className = 'pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]';
+
+          const leftActions = document.createElement('div');
+          leftActions.className = 'flex items-center gap-2';
+
+          const selectAllBtn = document.createElement('button');
+          selectAllBtn.type = 'button';
+          selectAllBtn.className = 'text-primary hover:underline font-semibold cursor-pointer';
+          selectAllBtn.textContent = 'Pilih Semua';
+          selectAllBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setSelected(allOptions);
+          });
+
+          const clearBtn = document.createElement('button');
+          clearBtn.type = 'button';
+          clearBtn.className = 'text-slate-500 hover:text-rose-600 cursor-pointer';
+          clearBtn.textContent = 'Bersihkan';
+          clearBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setSelected([]);
+          });
+
+          leftActions.appendChild(selectAllBtn);
+          leftActions.appendChild(clearBtn);
+
+          const doneBtn = document.createElement('button');
+          doneBtn.type = 'button';
+          doneBtn.className = 'px-2.5 py-1 rounded-md bg-primary text-white font-semibold hover:bg-primary-dark cursor-pointer';
+          doneBtn.textContent = 'Selesai';
+          doneBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            closeMenu();
+          });
+
+          footer.appendChild(leftActions);
+          footer.appendChild(doneBtn);
+          menu.appendChild(footer);
+        }
+
+        function closeMenu() {
+          menu.classList.add('hidden');
+          arrow.style.transform = 'rotate(0deg)';
+          trigger.classList.remove('border-primary', 'ring-1', 'ring-primary/20');
+        }
+
+        trigger.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const isHidden = menu.classList.contains('hidden');
+          document.querySelectorAll('.custom-dropdown-menu').forEach(m => m.classList.add('hidden'));
+          document.querySelectorAll('.dropdown-arrow').forEach(a => a.style.transform = 'rotate(0deg)');
+          document.querySelectorAll('.custom-dropdown-btn, .multi-city-trigger').forEach(b => b.classList.remove('border-primary', 'ring-1', 'ring-primary/20'));
+
+          if (isHidden) {
+            searchQuery = '';
+            renderMenuItems();
+            menu.classList.remove('hidden');
+            arrow.style.transform = 'rotate(180deg)';
+            trigger.classList.add('border-primary', 'ring-1', 'ring-primary/20');
+          }
+        });
+
+        trigger.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            trigger.click();
+          }
+        });
+
+        container._syncMultiCity = () => {
+          renderChips();
+          if (!menu.classList.contains('hidden')) {
+            renderMenuItems();
+          }
+        };
+
+        renderChips();
+      }
+
+      function syncMultiCityPicker(inputId, pickerId) {
+        const container = document.getElementById(pickerId);
+        if (!container) return;
+        if (container.dataset.initialized !== 'true') {
+          initMultiCityPicker(inputId, pickerId);
+          return;
+        }
+        if (typeof container._syncMultiCity === 'function') {
+          container._syncMultiCity();
+        }
+      }
+
+      function updateCityDropdowns() {
+        const prodCity = document.getElementById('prod-city');
+        if (prodCity && !prodCity.value && citiesList.length > 0) {
+          prodCity.value = typeof citiesList[0] === 'string' ? citiesList[0] : citiesList[0].name;
         }
 
         updateCityBadges();
-        syncCustomDropdown('prod-city');
-        syncCustomDropdown('edit-prod-city');
+        syncMultiCityPicker('prod-city', 'prod-city-picker');
+        syncMultiCityPicker('edit-prod-city', 'edit-prod-city-picker');
       }
 
       let citySelectedImageBlob = null;
@@ -4807,12 +5141,22 @@ function withBase(path: string): string {
             showToast(successMessage);
           }
 
-          // Automatically select newly created city in active form
-          const prodCitySelectEl = document.getElementById('prod-city');
-          if (prodCitySelectEl) prodCitySelectEl.value = name;
-          const editCitySelectEl = document.getElementById('edit-prod-city');
-          if (editCitySelectEl && !document.getElementById('edit-modal')?.classList.contains('hidden')) {
-            editCitySelectEl.value = name;
+          // Automatically add newly created city to active form selection
+          const prodCityInputEl = document.getElementById('prod-city');
+          if (prodCityInputEl) {
+            const currentCities = parseCityList(prodCityInputEl.value);
+            if (!currentCities.some(c => c.toLowerCase() === name.toLowerCase())) {
+              prodCityInputEl.value = [...currentCities, name].join(', ');
+            }
+            syncMultiCityPicker('prod-city', 'prod-city-picker');
+          }
+          const editCityInputEl = document.getElementById('edit-prod-city');
+          if (editCityInputEl && !document.getElementById('edit-modal')?.classList.contains('hidden')) {
+            const currentEditCities = parseCityList(editCityInputEl.value);
+            if (!currentEditCities.some(c => c.toLowerCase() === name.toLowerCase())) {
+              editCityInputEl.value = [...currentEditCities, name].join(', ');
+            }
+            syncMultiCityPicker('edit-prod-city', 'edit-prod-city-picker');
           }
         } catch (err) {
           citiesList = previousCities;
@@ -4826,33 +5170,16 @@ function withBase(path: string): string {
         }
       });
 
-      // Listen for __ADD_NEW_CITY__ selection in dropdowns
-      const prodCitySelect = document.getElementById('prod-city');
-      prodCitySelect?.addEventListener('change', () => {
-        if (prodCitySelect.value === '__ADD_NEW_CITY__') {
-          prodCitySelect.value = '';
-          openAddCityModal();
-        }
-      });
-
-      const editCitySelect = document.getElementById('edit-prod-city');
-      editCitySelect?.addEventListener('change', () => {
-        if (editCitySelect.value === '__ADD_NEW_CITY__') {
-          editCitySelect.value = '';
-          openAddCityModal();
-        }
-      });
-
       // Initial cities setup
       updateCityDropdowns();
       renderCitiesCards();
 
-      // Initialize Custom Dropdowns for all forms
+      // Initialize Custom Dropdowns & Multi-City Pickers for all forms
       initCustomDropdown('prod-category');
-      initCustomDropdown('prod-city');
+      initMultiCityPicker('prod-city', 'prod-city-picker');
       initCustomDropdown('prod-size');
       initCustomDropdown('edit-prod-category');
-      initCustomDropdown('edit-prod-city');
+      initMultiCityPicker('edit-prod-city', 'edit-prod-city-picker');
       initCustomDropdown('edit-prod-size');
       initCustomDropdown('size-category-select');
 
@@ -6267,18 +6594,11 @@ function withBase(path: string): string {
               editPricePreview.textContent = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(p.price_from);
             }
 
-            // Set city in edit modal
-            const editCitySelectEl = document.getElementById('edit-prod-city');
-            if (editCitySelectEl) {
-              const currentCity = p.city || 'Malang Raya (Kota Malang, Kab. Malang, Kota Batu)';
-              const exists = Array.from(editCitySelectEl.options).some(o => o.value === currentCity);
-              if (!exists && currentCity) {
-                const opt = document.createElement('option');
-                opt.value = currentCity;
-                opt.textContent = `📍 ${currentCity}`;
-                editCitySelectEl.appendChild(opt);
-              }
-              editCitySelectEl.value = currentCity;
+            // Set cities in edit modal
+            const editCityInputEl = document.getElementById('edit-prod-city');
+            if (editCityInputEl) {
+              editCityInputEl.value = p.city || 'Malang Raya (Kota Malang, Kab. Malang, Kota Batu)';
+              syncMultiCityPicker('edit-prod-city', 'edit-prod-city-picker');
             }
 
             document.getElementById('edit-modal').classList.remove('hidden');
@@ -6380,9 +6700,13 @@ function withBase(path: string): string {
         const price_from = Number(document.getElementById('edit-prod-price').value);
         const price_label = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(price_from);
         const processing_time = document.getElementById('edit-prod-time').value.trim();
-        const editCitySelect = document.getElementById('edit-prod-city');
-        let finalCity = editCitySelect?.value || 'Malang Raya (Kota Malang, Kab. Malang, Kota Batu)';
-        if (finalCity === '__ADD_NEW_CITY__') finalCity = 'Malang Raya (Kota Malang, Kab. Malang, Kota Batu)';
+        const editCityInput = document.getElementById('edit-prod-city');
+        const selectedEditCities = parseCityList(editCityInput?.value);
+        if (selectedEditCities.length === 0) {
+          showToast('Pilih minimal 1 wilayah / kota pengiriman.', 'error');
+          return;
+        }
+        const finalCity = selectedEditCities.join(', ');
         const editSizeSelect = document.getElementById('edit-prod-size');
         let selectedSize = editSizeSelect ? editSizeSelect.value.trim() : '';
         if (selectedSize === '__ADD_NEW_SIZE__') selectedSize = '';
@@ -6507,9 +6831,13 @@ function withBase(path: string): string {
         const priceFrom = Number(document.getElementById('prod-price').value);
         const priceLabel = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(priceFrom);
         const processingTime = document.getElementById('prod-time').value.trim() || '3 - 5 Jam';
-        const citySelect = document.getElementById('prod-city');
-        let finalCity = citySelect?.value || 'Malang Raya (Kota Malang, Kab. Malang, Kota Batu)';
-        if (finalCity === '__ADD_NEW_CITY__') finalCity = 'Malang Raya (Kota Malang, Kab. Malang, Kota Batu)';
+        const cityInput = document.getElementById('prod-city');
+        const selectedAddCities = parseCityList(cityInput?.value);
+        if (selectedAddCities.length === 0) {
+          showToast('Pilih minimal 1 wilayah / kota pengiriman.', 'error');
+          return;
+        }
+        const finalCity = selectedAddCities.join(', ');
         const addSizeSelect = document.getElementById('prod-size');
         let selectedSize = addSizeSelect ? addSizeSelect.value.trim() : '';
         if (selectedSize === '__ADD_NEW_SIZE__') selectedSize = '';
@@ -6588,6 +6916,425 @@ function withBase(path: string): string {
           btnSpinner.classList.add('hidden');
         }
       });
+
+      // ===================== FUNGSI KWITANSI =====================
+      
+      // Fungsi untuk konversi angka ke terbilang (Bahasa Indonesia)
+      function terbilang(angka) {
+        const bilangan = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+        
+        if (angka < 12) return bilangan[angka];
+        if (angka < 20) return bilangan[angka - 10] + ' Belas';
+        if (angka < 100) return bilangan[Math.floor(angka / 10)] + ' Puluh ' + bilangan[angka % 10];
+        if (angka < 200) return 'Seratus ' + terbilang(angka - 100);
+        if (angka < 1000) return bilangan[Math.floor(angka / 100)] + ' Ratus ' + terbilang(angka % 100);
+        if (angka < 2000) return 'Seribu ' + terbilang(angka - 1000);
+        if (angka < 1000000) return terbilang(Math.floor(angka / 1000)) + ' Ribu ' + terbilang(angka % 1000);
+        if (angka < 1000000000) return terbilang(Math.floor(angka / 1000000)) + ' Juta ' + terbilang(angka % 1000000);
+        if (angka < 1000000000000) return terbilang(Math.floor(angka / 1000000000)) + ' Miliar ' + terbilang(angka % 1000000000);
+        
+        return angka.toString();
+      }
+      
+      function formatTerbilang(angka) {
+        if (!angka || angka === 0) return 'Nol Rupiah';
+        return terbilang(angka).trim().replace(/\s+/g, ' ') + ' Rupiah';
+      }
+      
+      // Fungsi untuk format tanggal Indonesia
+      function formatTanggalIndonesia(dateStr) {
+        const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        const date = new Date(dateStr);
+        return `${date.getDate()} ${bulan[date.getMonth()]} ${date.getFullYear()}`;
+      }
+      
+      // Fungsi untuk generate kwitansi
+      window.generateKwitansi = function(rowId) {
+        const row = financeRows.find(r => r.id === rowId);
+        if (!row) {
+          showToast('Data transaksi tidak ditemukan.', 'error');
+          return;
+        }
+        
+        const total = financeRowTotal(row);
+        const tanggalIndo = formatTanggalIndonesia(row.date);
+        const totalTerbilang = formatTerbilang(total);
+        
+        // Create kwitansi HTML
+        const kwitansiHTML = `
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kwitansi ${row.kwitansiNo || 'FLORAGATE'}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: 'Georgia', 'Times New Roman', serif; 
+      padding: 40px; 
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .kwitansi-container {
+      width: 210mm;
+      background: white;
+      padding: 30mm;
+      border: 2px solid #d4a574;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 3px solid #671e2f;
+      padding-bottom: 20px;
+      margin-bottom: 30px;
+    }
+    .logo-section {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    .logo-box {
+      width: 70px;
+      height: 70px;
+      border: 2px dashed #d4a574;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #999;
+      text-align: center;
+      padding: 5px;
+    }
+    .brand {
+      flex: 1;
+    }
+    .brand-name {
+      font-size: 32px;
+      font-weight: bold;
+      letter-spacing: 4px;
+      color: #671e2f;
+      margin-bottom: 5px;
+    }
+    .brand-tagline {
+      font-size: 13px;
+      font-style: italic;
+      color: #8e5f2b;
+      margin-bottom: 8px;
+    }
+    .brand-contact {
+      font-size: 11px;
+      color: #666;
+      line-height: 1.6;
+    }
+    .title-section {
+      text-align: right;
+    }
+    .title-main {
+      font-size: 24px;
+      font-weight: bold;
+      color: #2c2c2c;
+      letter-spacing: 2px;
+      margin-bottom: 3px;
+    }
+    .title-sub {
+      font-size: 16px;
+      color: #999;
+      letter-spacing: 1px;
+    }
+    .ref-numbers {
+      text-align: right;
+      margin-top: 12px;
+      font-size: 11px;
+      color: #666;
+    }
+    .ref-numbers div {
+      margin: 4px 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .ref-numbers strong {
+      display: inline-block;
+      width: 100px;
+      color: #2c2c2c;
+    }
+    .content {
+      margin: 40px 0;
+    }
+    .field {
+      display: flex;
+      margin-bottom: 25px;
+      font-size: 14px;
+    }
+    .field-label {
+      width: 220px;
+      font-weight: bold;
+      color: #2c2c2c;
+      flex-shrink: 0;
+    }
+    .field-label-id {
+      font-weight: bold;
+      display: block;
+    }
+    .field-label-en {
+      font-size: 11px;
+      font-style: italic;
+      color: #666;
+      display: block;
+      font-weight: normal;
+    }
+    .field-colon {
+      margin: 0 10px;
+      font-weight: bold;
+    }
+    .field-value {
+      flex: 1;
+      color: #2c2c2c;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 5px;
+      min-height: 24px;
+    }
+    .field-value-terbilang {
+      border: 2px solid #d4a574;
+      background: #fef9f3;
+      padding: 12px 15px;
+      text-align: center;
+      font-weight: 600;
+      color: #671e2f;
+      border-radius: 4px;
+    }
+    .footer {
+      margin-top: 50px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .amount-box {
+      border: 3px solid #d4a574;
+      background: #fef9f3;
+      padding: 15px 20px;
+      border-radius: 8px;
+    }
+    .amount-label {
+      font-size: 10px;
+      color: #8e5f2b;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    .amount-value {
+      font-size: 26px;
+      font-weight: bold;
+      color: #671e2f;
+    }
+    .signature-box {
+      text-align: center;
+    }
+    .signature-location {
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: #666;
+    }
+    .signature-stamp {
+      width: 120px;
+      height: 120px;
+      border: 2px dashed #d4a574;
+      border-radius: 50%;
+      margin: 0 auto 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #999;
+      text-align: center;
+      padding: 10px;
+    }
+    .signature-name {
+      border-top: 2px solid #2c2c2c;
+      padding-top: 8px;
+      font-weight: bold;
+      color: #2c2c2c;
+      min-width: 200px;
+      display: inline-block;
+    }
+    .payment-method {
+      margin-top: 30px;
+      padding: 15px;
+      background: #f9f9f9;
+      border-left: 4px solid #671e2f;
+    }
+    .payment-method-title {
+      font-size: 11px;
+      color: #8e5f2b;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+    .payment-options {
+      display: flex;
+      gap: 20px;
+      font-size: 13px;
+    }
+    .payment-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .checkbox {
+      width: 16px;
+      height: 16px;
+      border: 2px solid #666;
+      border-radius: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: bold;
+      color: #671e2f;
+    }
+    .footer-note {
+      margin-top: 30px;
+      text-align: center;
+      font-size: 10px;
+      color: #999;
+      border-top: 1px solid #e0e0e0;
+      padding-top: 15px;
+    }
+    @media print {
+      body { 
+        background: white; 
+        padding: 0;
+        display: block;
+      }
+      .kwitansi-container { 
+        box-shadow: none; 
+        border: 2px solid #d4a574;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="kwitansi-container">
+    <div class="header">
+      <div class="logo-section">
+        <div class="logo-box">ORCHID<br>&<br>ARCH<br>LOGO</div>
+        <div class="brand">
+          <div class="brand-name">FLORAGATE</div>
+          <div class="brand-tagline">The Gateway to Meaningful Moments</div>
+          <div class="brand-contact">
+            <strong>Website:</strong> tokobungamurahmalang.web.id<br>
+            <strong>Location:</strong> Kab. Malang, Indonesia
+          </div>
+        </div>
+      </div>
+      <div class="title-section">
+        <div class="title-main">KWITANSI</div>
+        <div class="title-sub">OFFICIAL RECEIPT</div>
+        <div class="ref-numbers">
+          <div><strong>NO. KWITANSI</strong> ${row.kwitansiNo || '—'}</div>
+          <div><strong>REF. INVOICE</strong> ${row.invoiceNo || '—'}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="field">
+        <div class="field-label">
+          <span class="field-label-id">Telah Terima Dari</span>
+          <span class="field-label-en">Received From</span>
+        </div>
+        <span class="field-colon">:</span>
+        <div class="field-value">${row.customer || '—'}</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span class="field-label-id">Uang Sejumlah</span>
+          <span class="field-label-en">Amount in Words / Terbilang</span>
+        </div>
+        <span class="field-colon">:</span>
+        <div class="field-value field-value-terbilang">${totalTerbilang}</div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span class="field-label-id">Untuk Pembayaran</span>
+          <span class="field-label-en">Payment For</span>
+        </div>
+        <span class="field-colon">:</span>
+        <div class="field-value">
+          ${row.product} ${row.qty > 1 ? `(${row.qty} unit)` : ''}
+          ${row.note ? `<br><small style="color: #666; font-size: 12px;">Catatan: ${row.note}</small>` : ''}
+        </div>
+      </div>
+    </div>
+
+    <div class="payment-method">
+      <div class="payment-method-title">Metode Pembayaran / Payment Method</div>
+      <div class="payment-options">
+        <div class="payment-option">
+          <div class="checkbox">${row.paymentMethod === 'Transfer Bank' ? '✓' : ''}</div>
+          <span>Transfer Bank</span>
+        </div>
+        <div class="payment-option">
+          <div class="checkbox">${row.paymentMethod === 'QRIS' ? '✓' : ''}</div>
+          <span>QRIS</span>
+        </div>
+        <div class="payment-option">
+          <div class="checkbox">${row.paymentMethod === 'Tunai' ? '✓' : ''}</div>
+          <span>Tunai</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="amount-box">
+        <div class="amount-label">Jumlah Nominal (Rp) • Total Amount Received</div>
+        <div class="amount-value">${formatRupiah(total)}</div>
+      </div>
+      <div class="signature-box">
+        <div class="signature-location">Kab. Malang, ${tanggalIndo}</div>
+        <div class="signature-stamp">ROUND<br>DIGITAL<br>STAMP</div>
+        <div class="signature-name">PENERIMA / FLORAGATE</div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      FLORAGATE — Official Payment Receipt (Kwitansi) Page 1 of 1
+    </div>
+  </div>
+</body>
+</html>
+        `;
+        
+        // Open in new window for printing
+        const printWindow = window.open('', '_blank', 'width=900,height=700');
+        if (printWindow) {
+          printWindow.document.write(kwitansiHTML);
+          printWindow.document.close();
+          
+          // Auto print after content loads
+          printWindow.onload = function() {
+            printWindow.focus();
+            setTimeout(() => {
+              printWindow.print();
+            }, 250);
+          };
+          
+          showToast('Kwitansi dibuka di jendela baru. Silakan cetak atau simpan sebagai PDF.');
+        } else {
+          showToast('Gagal membuka jendela baru. Periksa pengaturan popup browser.', 'error');
+        }
+      };
+
     </script>
 
     <style>

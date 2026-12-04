@@ -212,12 +212,17 @@ const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
       const tNorm = cityName.toLowerCase();
       const filtered = liveProducts.filter(p => {
         if (!cityName || tNorm.includes('mana saja')) return true;
-        const pNorm = (p.city || 'Malang Raya').toLowerCase();
-        if (pNorm.includes('mana saja') || pNorm.includes('seluruh indonesia')) return true;
-        if (pNorm === tNorm) return true;
-        if (tNorm.includes('malang raya') && (pNorm.includes('malang') || pNorm.includes('batu'))) return true;
-        if (pNorm.includes('malang raya') && (tNorm.includes('malang') || tNorm.includes('batu'))) return true;
-        return pNorm.includes(tNorm) || tNorm.includes(pNorm);
+        const cities = String(p.city || 'Malang Raya')
+          .split(/,(?![^()]*\))/)
+          .map(c => c.trim().toLowerCase())
+          .filter(Boolean);
+        return cities.some(pNorm => {
+          if (pNorm.includes('mana saja') || pNorm.includes('seluruh indonesia')) return true;
+          if (pNorm === tNorm) return true;
+          if (tNorm.includes('malang raya') && (pNorm.includes('malang') || pNorm.includes('batu'))) return true;
+          if (pNorm.includes('malang raya') && (tNorm.includes('malang') || tNorm.includes('batu'))) return true;
+          return pNorm.includes(tNorm) || tNorm.includes(pNorm);
+        });
       });
 
       const waGeneral = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Halo Zaloma Florist, saya ingin pesan karangan bunga untuk pengiriman ke ${cityName}.`)}`;
