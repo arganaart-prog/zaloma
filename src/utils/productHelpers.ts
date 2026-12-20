@@ -265,7 +265,7 @@ export function extractConfigCategories(rawProducts: any[]): DerivedCategory[] {
 export function deriveCategoriesFromProducts(products: any[]): DerivedCategory[] {
   const map = new Map<string, DerivedCategory>();
   products
-    .filter((p) => p && p.categorySlug)
+    .filter((p) => p && p.categorySlug && !isSystemProductSlug(p.slug))
     .forEach((p) => {
       if (!map.has(p.categorySlug)) {
         map.set(p.categorySlug, {

@@ -20,7 +20,9 @@
     "SUPABASE_URL": "https://ypxneegqnmiilsokhqxx.supabase.co",
     "SUPABASE_ANON_KEY": "sb_publishable_OcW0nGUMh1-LoR7g7-wRMg_2fzjkBZO",
     "IMAGE_BASE_URL": "https://cdn.zalomaflorist.com",
+    "SUPABASE_BUCKET": "products",
     "ALLOWED_ORIGINS": "https://zalomaflorist.com,https://www.zalomaflorist.com,http://localhost:4321,http://127.0.0.1:4321",
-    "GEMINI_TEXT_MODEL": "gemini-3.1-flash-lite"
+    "GEMINI_TEXT_MODEL": "gemini-3.1-flash-lite",
+    "GEMINI_PRODUCT_DESCRIPTION_MODEL": "gemini-2.5-flash"
   }
 }

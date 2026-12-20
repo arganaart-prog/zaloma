@@ -54,6 +54,155 @@ function publicImageUrl(baseUrl, key) {
   return `${baseUrl.replace(/\/+$/, '')}/${key.split('/').map(encodeURIComponent).join('/')}`;
 }
 
+function workerError(message, status) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
+function bytesToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function supportedImageType(contentType) {
+  const mime = String(contentType || '').split(';')[0].trim().toLowerCase();
+  return ['image/jpeg', 'image/png', 'image/webp'].includes(mime) ? mime : '';
+}
+
+async function productImageData(env, file, imageUrlValue) {
+  if (typeof File !== 'undefined' && file instanceof File) {
+    const mime = supportedImageType(file.type);
+    if (!mime) throw workerError('Foto harus berformat JPEG, PNG, atau WebP.', 400);
+    if (file.size === 0 || file.size > MAX_IMAGE_BYTES) {
+      throw workerError('Ukuran foto harus lebih dari 0 dan maksimal 8 MB.', 400);
+    }
+    return { base64: bytesToBase64(await file.arrayBuffer()), mime };
+  }
+
+  if (typeof imageUrlValue !== 'string' || !imageUrlValue.trim() || imageUrlValue.length > 2048) {
+    throw workerError('Foto utama produk tidak valid.', 400);
+  }
+
+  let imageUrl;
+  try {
+    imageUrl = new URL(imageUrlValue);
+  } catch {
+    throw workerError('URL foto produk tidak valid.', 400);
+  }
+  if (imageUrl.protocol !== 'https:' || imageUrl.username || imageUrl.password || imageUrl.search || imageUrl.hash) {
+    throw workerError('URL foto produk tidak diizinkan.', 400);
+  }
+
+  const imageBaseUrl = new URL(env.IMAGE_BASE_URL);
+  if (imageUrl.origin === imageBaseUrl.origin && imageUrl.pathname.startsWith('/products/')) {
+    let key;
+    try {
+      key = decodeURIComponent(imageUrl.pathname.slice(1));
+    } catch {
+      throw workerError('URL foto produk tidak valid.', 400);
+    }
+    if (!validProductKey(key)) throw workerError('URL foto produk tidak valid.', 400);
+    const object = await env.IMAGES.get(key);
+    if (!object) throw workerError('Foto produk tidak ditemukan di penyimpanan.', 404);
+    const mime = supportedImageType(object.httpMetadata?.contentType);
+    if (!mime) throw workerError('Format foto yang tersimpan tidak didukung.', 400);
+    const imageBuffer = await object.arrayBuffer();
+    if (imageBuffer.byteLength === 0 || imageBuffer.byteLength > MAX_IMAGE_BYTES) {
+      throw workerError('Ukuran foto harus lebih dari 0 dan maksimal 8 MB.', 400);
+    }
+    return { base64: bytesToBase64(imageBuffer), mime };
+  }
+
+  const supabaseUrl = new URL(env.SUPABASE_URL);
+  const bucket = String(env.SUPABASE_BUCKET || 'products');
+  const publicStoragePrefix = `/storage/v1/object/public/${encodeURIComponent(bucket)}/`;
+  if (imageUrl.origin !== supabaseUrl.origin || !imageUrl.pathname.startsWith(publicStoragePrefix)) {
+    throw workerError('Foto harus berasal dari penyimpanan produk Zaloma.', 400);
+  }
+
+  const response = await fetch(imageUrl.toString(), { redirect: 'error' });
+  if (!response.ok) throw workerError('Foto produk gagal dimuat dari Supabase Storage.', 502);
+  const mime = supportedImageType(response.headers.get('Content-Type'));
+  if (!mime) throw workerError('Format foto yang tersimpan tidak didukung.', 400);
+  const imageBuffer = await response.arrayBuffer();
+  if (imageBuffer.byteLength === 0 || imageBuffer.byteLength > MAX_IMAGE_BYTES) {
+    throw workerError('Ukuran foto harus lebih dari 0 dan maksimal 8 MB.', 400);
+  }
+  return { base64: bytesToBase64(imageBuffer), mime };
+}
+
+const PRODUCT_DESCRIPTION_MODEL = 'gemini-2.5-flash';
+const PRODUCT_DESCRIPTION_SCHEMA = {
+  type: 'OBJECT',
+  properties: { description: { type: 'STRING' } },
+  required: ['description'],
+};
+
+async function createProductDescription(env, details, image) {
+  const model = String(env.GEMINI_PRODUCT_DESCRIPTION_MODEL || PRODUCT_DESCRIPTION_MODEL).trim();
+  const prompt = [
+    'Bertindaklah sebagai copywriter SEO toko bunga Zaloma Florist di Indonesia.',
+    'Analisis foto produk dan buat deskripsi produk yang orisinal dalam bahasa Indonesia.',
+    'Gunakan nama, kategori, kota, jenis bunga, dan warna dari admin sebagai fakta utama; gunakan foto untuk memperkaya detail visual yang benar-benar terlihat.',
+    'Jangan mengarang jenis bunga yang tidak jelas, ukuran, harga, stok, kesegaran, bahan, garansi, atau jaminan pengiriman.',
+    'Tulis 2–4 kalimat alami dan spesifik tentang produk ini, sekitar 50–90 kata. Masukkan nama/kategori produk dan kota secara wajar untuk SEO tanpa keyword stuffing.',
+    'Jangan memakai paragraf template, langkah pemesanan WhatsApp, atau klaim yang sama untuk semua produk.',
+    `Data admin (JSON): ${JSON.stringify(details)}`,
+  ].join('\n');
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: 'POST',
+      headers: {
+        'x-goog-api-key': env.GEMINI_API_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inlineData: { mimeType: image.mime, data: image.base64 } },
+          ],
+        }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: PRODUCT_DESCRIPTION_SCHEMA,
+          temperature: 0.75,
+          maxOutputTokens: 500,
+        },
+      }),
+    },
+  );
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(payload?.error?.message || `Gemini menolak permintaan deskripsi (${response.status}).`);
+    error.status = response.status >= 400 && response.status < 600 ? response.status : 502;
+    throw error;
+  }
+
+  const text = payload?.candidates?.flatMap((candidate) => candidate?.content?.parts || [])
+    .find((part) => typeof part?.text === 'string')?.text;
+  if (typeof text !== 'string') throw new Error('Gemini tidak mengembalikan deskripsi produk.');
+
+  let result;
+  try {
+    result = JSON.parse(text);
+  } catch {
+    throw new Error('Respons Gemini bukan JSON deskripsi yang valid.');
+  }
+  const description = typeof result?.description === 'string' ? result.description.trim() : '';
+  if (description.length < 40 || description.length > 1200) {
+    throw new Error('Deskripsi dari Gemini kosong atau panjangnya tidak valid.');
+  }
+  return { description, model };
+}
+
 async function generateBannerImage(env, prompt, sizeKey) {
   const size = BANNER_SIZES[sizeKey];
   const provider = resolveBannerProvider(env);
@@ -293,6 +442,41 @@ export default {
         }
 
         const result = await createBannerPrompt(env, requestText);
+        return jsonResponse(result, 200, origin, allowedOrigin);
+      }
+
+      if (request.method === 'POST' && url.pathname === '/assist-product-description') {
+        if (!env.GEMINI_API_KEY) {
+          return jsonResponse({
+            error: 'GEMINI_API_KEY belum dipasang di Worker. Tambahkan secret tersebut sebelum membuat deskripsi dengan AI.',
+          }, 500, origin, allowedOrigin);
+        }
+
+        const form = await request.formData();
+        const readField = (name, maxLength) => {
+          const value = form.get(name);
+          if (typeof value !== 'string') return '';
+          const trimmed = value.trim();
+          return trimmed.length <= maxLength ? trimmed : null;
+        };
+        const details = {
+          name: readField('name', 160),
+          category: readField('category', 120),
+          city: readField('city', 240),
+          flowers: readField('flowers', 300),
+          colors: readField('colors', 180),
+        };
+        if (Object.values(details).some((value) => value === null)) {
+          return jsonResponse({ error: 'Ada data produk yang melewati batas panjang yang diizinkan.' }, 400, origin, allowedOrigin);
+        }
+        if (Object.values(details).some((value) => !value)) {
+          return jsonResponse({
+            error: 'Nama, kategori, kota, jenis bunga, dan warna wajib diisi untuk membuat draf AI.',
+          }, 400, origin, allowedOrigin);
+        }
+
+        const image = await productImageData(env, form.get('file'), form.get('image_url'));
+        const result = await createProductDescription(env, details, image);
         return jsonResponse(result, 200, origin, allowedOrigin);
       }
 

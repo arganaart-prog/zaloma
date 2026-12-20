@@ -24,6 +24,16 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../data/supabaseConfig';
     return String(value || '').replace(/\s+(?:(?:kota|kabupaten)\s+)?(?:malang(?:\s+raya)?|batu|surabaya|sidoarjo|gresik|pasuruan|kediri|blitar|mojokerto|jombang|tulungagung)$/i, '').trim();
   }
 
+  function normalizeHomeCategorySlug(slug) {
+    return String(slug || '').toLowerCase().replace(/-malang$/, '').replace(/--+/g, '-');
+  }
+
+  function matchesHomeCategory(productCategorySlug, categorySlug) {
+    const productSlug = normalizeHomeCategorySlug(productCategorySlug);
+    const targetSlug = normalizeHomeCategorySlug(categorySlug);
+    return productSlug === targetSlug || productSlug.startsWith(`${targetSlug}-`);
+  }
+
   async function syncHomeProducts() {
     try {
       if (!window.supabase) return;
@@ -224,26 +234,26 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../data/supabaseConfig';
 
       // 3. Sinkronisasi Hand Bouquet section
       const hbGrid = document.querySelector('#hand-bouquet-malang .grid');
-      const hbProducts = sellableProducts.filter(p => p.category_slug === 'hand-bouquet-malang');
+      const hbProducts = sellableProducts.filter(p => matchesHomeCategory(p.category_slug, 'hand-bouquet-malang'));
       if (hbGrid && hbProducts.length > 0) {
         hbGrid.innerHTML = hbProducts.slice(0, 8).map(p => makeHomeCard(p)).join('');
       }
 
       // 4. Sinkronisasi Bunga Papan panels
       const dukaGrid = document.querySelector('[data-panel="duka-cita"] .grid');
-      const dukaProducts = sellableProducts.filter(p => p.category_slug === 'bunga-papan-duka-cita-malang');
+      const dukaProducts = sellableProducts.filter(p => matchesHomeCategory(p.category_slug, 'bunga-papan-duka-cita-malang'));
       if (dukaGrid && dukaProducts.length > 0) {
         dukaGrid.innerHTML = dukaProducts.slice(0, 8).map(p => makeHomeCard(p)).join('');
       }
 
       const wedGrid = document.querySelector('[data-panel="wedding"] .grid');
-      const wedProducts = sellableProducts.filter(p => p.category_slug === 'bunga-papan-wedding-malang');
+      const wedProducts = sellableProducts.filter(p => matchesHomeCategory(p.category_slug, 'bunga-papan-wedding-malang'));
       if (wedGrid && wedProducts.length > 0) {
         wedGrid.innerHTML = wedProducts.slice(0, 8).map(p => makeHomeCard(p)).join('');
       }
 
       const congGrid = document.querySelector('[data-panel="congratulations"] .grid');
-      const congProducts = sellableProducts.filter(p => p.category_slug === 'bunga-papan-congratulations-malang');
+      const congProducts = sellableProducts.filter(p => matchesHomeCategory(p.category_slug, 'bunga-papan-congratulations-malang'));
       if (congGrid && congProducts.length > 0) {
         congGrid.innerHTML = congProducts.slice(0, 8).map(p => makeHomeCard(p)).join('');
       }
@@ -251,7 +261,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../data/supabaseConfig';
       // 5. Sinkronisasi sections with data-daily-rotate-category
       document.querySelectorAll('[data-daily-rotate-category]').forEach(gridEl => {
         const cat = gridEl.getAttribute('data-daily-rotate-category');
-        const prods = sellableProducts.filter(p => p.category_slug === cat);
+        const prods = sellableProducts.filter(p => matchesHomeCategory(p.category_slug, cat));
         if (prods.length > 0) {
           gridEl.innerHTML = prods.slice(0, 8).map(p => makeHomeCard(p)).join('');
         }

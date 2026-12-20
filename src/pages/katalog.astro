@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import ProductCard from '../components/ProductCard.astro';
 import Breadcrumb from '../components/Breadcrumb.astro';
-import { getProductDisplayName, extractConfigCategories, deriveCategoriesFromProducts, mergeCategories } from '../utils/productHelpers';
+import { getProductDisplayName, extractConfigCategories, deriveCategoriesFromProducts, getSellableProducts, mergeCategories } from '../utils/productHelpers';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../data/supabaseConfig';
 import { WHATSAPP_NUMBER } from '../data/constants';
 
@@ -24,7 +24,7 @@ try {
     const data = await res.json();
     if (Array.isArray(data)) {
       configCategories = extractConfigCategories(data);
-      initialProducts = data.map(p => ({
+      initialProducts = getSellableProducts(data).map(p => ({
         id: p.id,
         slug: p.slug,
         name: p.name,
