@@ -19,11 +19,11 @@ The Worker verifies the Supabase access token against Supabase Auth and permits 
 
 `POST /assist-banner-prompt` with JSON `{ "request": "..." }` returns a JSON suggestion containing a badge, headline, description, and separate desktop/mobile image prompts. The assistant does not generate images; upload the chosen image separately. Its response is restricted to a JSON schema, and promo details are not invented.
 
-Deploy the Worker after adding the secret with `npx wrangler secret put GEMINI_API_KEY` and setting `GEMINI_TEXT_MODEL` if desired.
+Deploy the Worker after adding the secret with `npx wrangler secret put GEMINI_API_KEY`. Both Gemini assistants use `GEMINI_TEXT_MODEL`, which defaults to `gemini-3.5-flash-lite`.
 
 ## Product-description assistant
 
-`POST /assist-product-description` accepts multipart form data containing the product name, category, delivery city, flower types, colors, and either the selected image file or an existing product image URL. It returns an editable Indonesian SEO description based on the submitted details and product photo. When the admin saves, the form appends the shared WhatsApp ordering instructions while keeping the AI-written product paragraph unique. Requests require an authenticated admin session; the endpoint uses `GEMINI_API_KEY` on the Worker and never exposes the key in the browser. The vision model defaults to `gemini-2.5-flash` and can be changed with `GEMINI_PRODUCT_DESCRIPTION_MODEL`.
+`POST /assist-product-description` accepts multipart form data containing the product name, category, delivery city, flower types, colors, and either the selected image file or an existing product image URL. It returns an editable Indonesian SEO description based on the submitted details and product photo. When the admin saves, the form appends the shared WhatsApp ordering instructions while keeping the AI-written product paragraph unique. Requests require an authenticated admin session; the endpoint uses `GEMINI_API_KEY` on the Worker and never exposes the key in the browser. It shares the banner assistant's `GEMINI_TEXT_MODEL` setting.
 
 ## Website data
 

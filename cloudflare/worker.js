@@ -136,7 +136,7 @@ async function productImageData(env, file, imageUrlValue) {
   return { base64: bytesToBase64(imageBuffer), mime };
 }
 
-const PRODUCT_DESCRIPTION_MODEL = 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const PRODUCT_DESCRIPTION_SCHEMA = {
   type: 'OBJECT',
   properties: { description: { type: 'STRING' } },
@@ -144,7 +144,7 @@ const PRODUCT_DESCRIPTION_SCHEMA = {
 };
 
 async function createProductDescription(env, details, image) {
-  const model = String(env.GEMINI_PRODUCT_DESCRIPTION_MODEL || PRODUCT_DESCRIPTION_MODEL).trim();
+  const model = String(env.GEMINI_TEXT_MODEL || DEFAULT_GEMINI_MODEL).trim();
   const prompt = [
     'Bertindaklah sebagai copywriter SEO toko bunga Zaloma Florist di Indonesia.',
     'Analisis foto produk dan buat deskripsi produk yang orisinal dalam bahasa Indonesia.',
@@ -286,7 +286,6 @@ async function generateBannerImage(env, prompt, sizeKey) {
   throw new Error('OpenAI tidak mengembalikan gambar.');
 }
 
-const BANNER_PROMPT_MODEL = 'gemini-3.1-flash-lite';
 const BANNER_PROMPT_SCHEMA = {
   type: 'OBJECT',
   properties: {
@@ -306,7 +305,7 @@ const BANNER_PROMPT_SCHEMA = {
 };
 
 async function createBannerPrompt(env, request) {
-  const model = String(env.GEMINI_TEXT_MODEL || BANNER_PROMPT_MODEL).trim();
+  const model = String(env.GEMINI_TEXT_MODEL || DEFAULT_GEMINI_MODEL).trim();
   const prompt = [
     'Bertindaklah sebagai asisten copywriter dan art director untuk Zaloma Florist di Malang, Indonesia.',
     'Buat keluaran berbahasa Indonesia sesuai JSON schema yang diberikan.',
