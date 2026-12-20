@@ -406,11 +406,20 @@ const dynamicCategories = mergeCategories(configCategories, deriveCategoriesFrom
         return;
       }
 
-      const liveProducts = cloudProducts.filter(p => !p.slug.startsWith('_'));
-      if (liveProducts.length === 0) return;
+      if (!Array.isArray(cloudProducts)) {
+        console.error('[Zaloma Supabase Error]: Respons produk tidak valid.');
+        return;
+      }
 
+      const liveProducts = cloudProducts.filter(p => !p.slug.startsWith('_'));
       const grid = document.getElementById('products-grid');
       if (!grid) return;
+      if (liveProducts.length === 0) {
+        grid.replaceChildren();
+        emptyState?.classList.remove('hidden');
+        paginationContainer?.classList.add('hidden');
+        return;
+      }
 
       // Bersihkan kartu dan render 100% data Supabase secara dinamis
       grid.innerHTML = '';

@@ -1261,23 +1261,41 @@ async function syncProductDetail() {
     if (!window.supabase) return;
     const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const { data: cloudProducts, error } = await client.from('products').select('*');
-    if (error || !cloudProducts || cloudProducts.length === 0) return;
+    if (error) {
+      console.error('[Zaloma Product] Gagal memeriksa ketersediaan produk:', error);
+      return;
+    }
+    if (!Array.isArray(cloudProducts)) {
+      console.error('[Zaloma Product] Respons daftar produk Supabase tidak valid.');
+      return;
+    }
 
     const cloudMap = new Map(cloudProducts.map(p => [p.slug, p]));
 
     // 1. Cek jika produk utama sudah dihapus di Supabase
     if (!cloudMap.has(currentSlug)) {
-      const alertBanner = document.createElement('div');
-      alertBanner.style.cssText = 'margin-bottom:1.5rem;padding:1rem 1.25rem;border-radius:12px;background:#fffbeb;border:1px solid #fcd34d;color:#78350f;font-size:0.875rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;';
-      alertBanner.innerHTML = `
-        <div style="display:flex;align-items:center;gap:0.5rem;">
-          <svg style="width:1.25rem;height:1.25rem;color:#d97706;flex-shrink:0;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
-          <span>Produk ini sedang tidak tersedia atau telah diarsipkan.</span>
-        </div>
-        <a href="/katalog/" style="padding:0.375rem 1rem;border-radius:8px;background:#d97706;color:#fff;font-weight:700;font-size:0.75rem;text-decoration:none;white-space:nowrap;">Lihat Katalog</a>
-      `;
-      const container = document.querySelector('.product-detail-card');
-      if (container) container.parentElement?.insertBefore(alertBanner, container);
+      const unavailablePage = document.createElement('section');
+      unavailablePage.className = 'mx-auto my-16 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-6 text-center text-amber-950';
+      unavailablePage.setAttribute('aria-live', 'polite');
+
+      const title = document.createElement('h1');
+      title.className = 'font-serif text-2xl font-bold';
+      title.textContent = 'Produk Tidak Tersedia';
+
+      const message = document.createElement('p');
+      message.className = 'mt-2 text-sm';
+      message.textContent = 'Produk ini sudah dihapus atau tidak lagi tersedia.';
+
+      const catalogLink = document.createElement('a');
+      catalogLink.href = '/katalog/';
+      catalogLink.className = 'mt-5 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white';
+      catalogLink.textContent = 'Kembali ke Katalog';
+      unavailablePage.append(title, message, catalogLink);
+
+      document.querySelector('.product-page-root')?.replaceChildren(unavailablePage);
+      document.title = 'Produk Tidak Tersedia | Zaloma Florist';
+      document.querySelector('meta[name="robots"]')?.setAttribute('content', 'noindex, nofollow');
+      return;
     } else {
       // Update harga, nama, dan data kota jika berubah di Supabase
       const p = cloudMap.get(currentSlug);

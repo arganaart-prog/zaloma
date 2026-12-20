@@ -47,7 +47,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../data/supabaseConfig';
         console.error('[Zaloma Homepage] Gagal memuat produk beranda:', error);
         return;
       }
-      if (!allProducts || allProducts.length === 0) return;
+      if (!Array.isArray(allProducts)) return;
 
       const catalogProducts = allProducts.filter(p => p && p.slug && !String(p.slug).startsWith('_'));
       const pageCityEl = document.querySelector('[data-product-city]');
@@ -55,6 +55,14 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../data/supabaseConfig';
       const sellableProducts = pageCity
         ? catalogProducts.filter(p => productMatchesCity(p.city, pageCity))
         : catalogProducts;
+      if (sellableProducts.length === 0) {
+        document.querySelectorAll('a[href*="/produk/"]').forEach(link => {
+          link.closest('.product-card-shell, .category-product-card, .classic-product-card, article')?.remove();
+        });
+        document.querySelectorAll('.featured-products-section').forEach(section => section.remove());
+        return;
+      }
+
       const { data: clickRows, error: clickRowsError } = await client.rpc('get_weekly_product_clicks');
       if (clickRowsError) {
         console.error('[Zaloma Homepage] Gagal memuat peringkat klik produk mingguan. Terapkan migrasi product_click_tracking terlebih dahulu:', clickRowsError);
@@ -64,12 +72,6 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../data/supabaseConfig';
           .filter(row => row && typeof row.product_slug === 'string')
           .map(row => [row.product_slug, Number(row.click_count) || 0])
       );
-      if (sellableProducts.length === 0) {
-        const featuredSection = document.querySelector('.featured-products-section');
-        if (featuredSection) featuredSection.remove();
-        return;
-      }
-
       const cloudSlugMap = new Map(sellableProducts.map(p => [p.slug, p]));
 
       // 1. Sinkronisasi seluruh kartu produk di beranda (hapus yang dihapus, update harga & nama yang diedit)

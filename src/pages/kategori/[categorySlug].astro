@@ -410,7 +410,14 @@ const customCategorySchema = {
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (error || !cloudProducts || cloudProducts.length === 0) return;
+      if (error) {
+        console.error('[Zaloma Category] Gagal memuat produk terbaru:', error);
+        return;
+      }
+      if (!Array.isArray(cloudProducts)) {
+        console.error('[Zaloma Category] Respons produk Supabase tidak valid.');
+        return;
+      }
 
       function isMatchingCat(pCatSlug, pCatName, tSlug) {
         if (!pCatSlug && !pCatName) return false;
@@ -464,12 +471,12 @@ const customCategorySchema = {
       if (!grid) return;
 
       if (liveCategoryProducts.length === 0) {
-        if (selectedCityName) {
-          const emptyMessage = document.createElement('p');
-          emptyMessage.className = 'col-span-full py-16 text-center text-sm text-slate-500';
-          emptyMessage.textContent = `Belum ada produk ${categoryName} untuk ${selectedCityName}.`;
-          grid.replaceChildren(emptyMessage);
-        }
+        const emptyMessage = document.createElement('p');
+        emptyMessage.className = 'col-span-full py-16 text-center text-sm text-slate-500';
+        emptyMessage.textContent = selectedCityName
+          ? `Belum ada produk ${categoryName} untuk ${selectedCityName}.`
+          : `Belum ada produk yang tersedia di kategori ${categoryName}.`;
+        grid.replaceChildren(emptyMessage);
         return;
       }
 
