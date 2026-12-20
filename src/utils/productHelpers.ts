@@ -9,11 +9,11 @@ export const HOME_EXCLUDED_PRODUCT_SLUGS = ['bunga-papan-duka-cita-malang-004'] 
 export type ProductCardShape = 'portrait' | 'square' | 'arch';
 
 export function getProductSize(description: string | null | undefined): string {
-  return description?.match(/^\[Ukuran:\s*([^\]]+)\]/im)?.[1]?.trim() || '';
+  return description?.match(/(?:^|\s)\[Ukuran:\s*([^\]]+)\]/im)?.[1]?.trim() || '';
 }
 
 export function getProductCardShape(description: string | null | undefined): ProductCardShape | undefined {
-  const match = description?.match(/^\[Bentuk Kartu:\s*(portrait|square|arch)\]/im);
+  const match = description?.match(/(?:^|\s)\[Bentuk Kartu:\s*(portrait|square|arch)\]/im);
   const shape = match?.[1];
   return shape === 'portrait' || shape === 'square' || shape === 'arch' ? shape : undefined;
 }
@@ -22,6 +22,20 @@ export function stripProductMetadata(description: string | null | undefined): st
   return (description || '')
     .replace(/^(?:\[(?:Ukuran|Bentuk Kartu):[^\]]+\]\s*\r?\n?)+/i, '')
     .trim();
+}
+
+export function stripProductOrderingGuide(description: string | null | undefined): string {
+  return stripProductMetadata(description)
+    .split(/Cara Pemesanan Cepat via WhatsApp:/i)[0]
+    .trim();
+}
+
+export function getProductShippingAreas(area: string | null | undefined): string[] {
+  const value = (area || '').trim();
+  if (!value) return [];
+
+  const areas = value.replace(/[()]/g, '').split(',').map((item) => item.trim()).filter(Boolean);
+  return areas.filter((item, index) => areas.findIndex((other) => other.toLowerCase() === item.toLowerCase()) === index);
 }
 
 /** Baris konfigurasi sistem di tabel products (bukan produk jual). */

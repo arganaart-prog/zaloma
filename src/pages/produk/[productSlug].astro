@@ -4,7 +4,7 @@ import Breadcrumb from '../../components/Breadcrumb.astro';
 import WhatsAppButton from '../../components/WhatsAppButton.astro';
 import ProductCard from '../../components/ProductCard.astro';
 import { stripBase, withBase } from '../../utils/paths';
-import { getProductDisplayName, getProductGalleryImages, getProductSize, stripProductMetadata } from '../../utils/productHelpers';
+import { getProductDisplayName, getProductGalleryImages, getProductShippingAreas, getProductSize, stripProductOrderingGuide } from '../../utils/productHelpers';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../data/supabaseConfig';
 
 export async function getStaticPaths() {
@@ -103,13 +103,12 @@ export async function getStaticPaths() {
 const { product, relatedProducts = [] } = Astro.props;
 const displayName = getProductDisplayName(product);
 const galleryImages = getProductGalleryImages(product.image, product.images);
-const displayDescription = stripProductMetadata(product.description);
+const displayDescription = stripProductOrderingGuide(product.description);
 const productSize = getProductSize(product.description);
 
-// Kota: gunakan city dari produk, normalkan tampilan
 const rawCity = product.city || 'Malang';
-// Tampilkan nama kota yang bersih (hapus prefix "Kota " atau "Kabupaten " bila tidak diperlukan)
-const shippingArea = rawCity;
+const shippingAreas = getProductShippingAreas(rawCity);
+const shippingArea = shippingAreas[0] || rawCity;
 const currentSlug = product.slug;
 const currentCategorySlug = product.categorySlug;
 
@@ -315,7 +314,11 @@ const productSchema = {
                 </div>
                 <div class="product-spec-item">
                   <dt class="product-spec-label">Area Pengiriman</dt>
-                  <dd id="product-detail-area" class="product-spec-value">{shippingArea}</dd>
+                  <dd id="product-detail-area" class:list={['product-spec-value', shippingAreas.length > 1 && 'product-area-list']}>
+                    {shippingAreas.length > 1
+                      ? shippingAreas.map((area) => <span class="product-area-chip">{area}</span>)
+                      : shippingArea}
+                  </dd>
                 </div>
               </dl>
             </div>
@@ -815,6 +818,20 @@ const productSchema = {
     word-break: break-word;
   }
 
+  .product-area-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .product-area-chip {
+    padding: 0.2rem 0.45rem;
+    border: 1px solid rgba(246, 227, 225, 0.8);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 0.75rem;
+  }
+
   /* ── Order Steps ────────────────────────────────────────── */
   .product-order-steps {
     padding: clamp(0.875rem, 2vw, 1.25rem);
@@ -1208,6 +1225,33 @@ const productSchema = {
 </script>
 
 <script define:vars={{ SUPABASE_URL, SUPABASE_ANON_KEY, currentSlug, currentCategorySlug }}>
+function splitShippingAreas(value) {
+  const rawArea = String(value || '').trim();
+  if (!rawArea) return [];
+
+  const areas = rawArea.replace(/[()]/g, '').split(',').map((item) => item.trim()).filter(Boolean);
+  return areas.filter((item, index) => areas.findIndex((other) => other.toLowerCase() === item.toLowerCase()) === index);
+}
+
+function updateShippingAreas(element, areas) {
+  if (!element) return;
+  if (areas.length < 2) {
+    element.textContent = areas[0] || 'Malang';
+    element.classList.remove('product-area-list');
+    return;
+  }
+
+  element.classList.add('product-area-list');
+  const fragment = document.createDocumentFragment();
+  areas.forEach((area) => {
+    const chip = document.createElement('span');
+    chip.className = 'product-area-chip';
+    chip.textContent = area;
+    fragment.appendChild(chip);
+  });
+  element.replaceChildren(fragment);
+}
+
 async function syncProductDetail() {
   try {
     if (!window.supabase) return;
@@ -1251,16 +1295,19 @@ async function syncProductDetail() {
 
       const cleanDescription = descriptionValue
         .replace(/^(?:\[(?:Ukuran|Bentuk Kartu):[^\]]+\]\s*\r?\n?)+/i, '')
+        .split(/Cara Pemesanan Cepat via WhatsApp:/i)[0]
         .trim();
-      const size = descriptionValue.match(/^\[Ukuran:\s*([^\]]+)\]/im)?.[1]?.trim();
+      const size = descriptionValue.match(/(?:^|\s)\[Ukuran:\s*([^\]]+)\]/im)?.[1]?.trim();
       const requestedCityName = new URLSearchParams(window.location.search).get('cityName')?.trim();
       const city = requestedCityName && requestedCityName.length <= 120 ? requestedCityName : (p.city || 'Malang');
+      const areas = splitShippingAreas(city);
+      const primaryArea = areas[0] || 'Malang';
 
       if (descriptionEl) descriptionEl.textContent = cleanDescription;
       if (sizeEl) sizeEl.textContent = size || 'Hubungi kami untuk pilihan ukuran';
-      if (areaEl) areaEl.textContent = city;
-      if (storeLocationEl) storeLocationEl.textContent = `Toko Bunga ${city}`;
-      if (trustCityEl) trustCityEl.textContent = city;
+      updateShippingAreas(areaEl, areas);
+      if (storeLocationEl) storeLocationEl.textContent = `Toko Bunga ${primaryArea}`;
+      if (trustCityEl) trustCityEl.textContent = primaryArea;
       window.applySelectedCityContext?.(p.name, p.price_label);
     }
 

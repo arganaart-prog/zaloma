@@ -6582,8 +6582,8 @@ function withBase(path: string): string {
 
       function getProductDescriptionFields(description) {
         const value = description || '';
-        const size = value.match(/^\[Ukuran:\s*([^\]]+)\]/im)?.[1]?.trim() || '';
-        const cardShape = value.match(/^\[Bentuk Kartu:\s*(portrait|square|arch)\]/im)?.[1] || 'portrait';
+        const size = value.match(/(?:^|\s)\[Ukuran:\s*([^\]]+)\]/im)?.[1]?.trim() || '';
+        const cardShape = value.match(/(?:^|\s)\[Bentuk Kartu:\s*(portrait|square|arch)\]/im)?.[1] || 'portrait';
         const cleanDescription = value
           .replace(/^(?:\[(?:Ukuran|Bentuk Kartu):[^\]]+\]\s*\r?\n?)+/i, '')
           .trim();
