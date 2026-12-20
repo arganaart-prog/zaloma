@@ -1,4 +1,5 @@
 import type { Product } from '../data/products';
+import { normalizeCityName } from '../data/cities';
 
 type ProductName = Pick<Product, 'name'>;
 type PopularProduct = ProductName & Partial<Pick<Product, 'featured'>>;
@@ -34,7 +35,7 @@ export function getProductShippingAreas(area: string | null | undefined): string
   const value = (area || '').trim();
   if (!value) return [];
 
-  const areas = value.replace(/[()]/g, '').split(',').map((item) => item.trim()).filter(Boolean);
+  const areas = value.replace(/\(/g, ',').replace(/\)/g, '').split(',').map(normalizeCityName).filter(Boolean);
   return areas.filter((item, index) => areas.findIndex((other) => other.toLowerCase() === item.toLowerCase()) === index);
 }
 

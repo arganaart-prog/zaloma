@@ -1,5 +1,5 @@
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../data/supabaseConfig';
-import { cityToSlug, type CityItem } from '../data/cities';
+import { cityToSlug, legacyCityToSlug, normalizeCityName, type CityItem } from '../data/cities';
 
 export async function fetchSupabaseCities(): Promise<CityItem[]> {
   const endpoint = new URL(`${SUPABASE_URL}/rest/v1/products`);
@@ -31,24 +31,51 @@ export async function fetchSupabaseCities(): Promise<CityItem[]> {
     throw new Error('The Supabase city configuration is not an array.');
   }
 
-  const cities: CityItem[] = [];
-  const seenSlugs = new Set<string>();
+  const citiesBySlug = new Map<string, CityItem>();
 
   for (const entry of configuredCities) {
     const city = typeof entry === 'string' ? { name: entry } : entry;
     if (!city || typeof city !== 'object' || typeof city.name !== 'string') continue;
 
-    const name = city.name.trim();
-    const slug = typeof city.slug === 'string' && city.slug.trim()
+    const rawName = city.name.trim();
+    const name = normalizeCityName(rawName);
+    const slug = cityToSlug(name);
+    const configuredSlug = typeof city.slug === 'string' && city.slug.trim()
       ? city.slug.trim()
-      : cityToSlug(name);
+      : legacyCityToSlug(rawName);
 
-    if (!name || !slug || seenSlugs.has(slug)) continue;
-    seenSlugs.add(slug);
+    if (!name || !slug) continue;
 
-    cities.push({
+    const storedAliases = Array.isArray(city.aliases)
+      ? city.aliases.filter((alias): alias is string => typeof alias === 'string')
+      : [];
+    const aliases = [...storedAliases, configuredSlug, legacyCityToSlug(rawName)]
+      .filter((alias) => alias && alias !== slug);
+    const existing = citiesBySlug.get(slug);
+    if (existing) {
+      existing.aliases = Array.from(new Set([...(existing.aliases || []), ...aliases]));
+      if (!existing.image) {
+        existing.image = typeof city.image === 'string'
+          ? city.image
+          : typeof city.image_url === 'string'
+            ? city.image_url
+            : '';
+      }
+      if (!existing.description && typeof city.description === 'string') existing.description = city.description;
+      if (!existing.province_name) {
+        existing.province_name = typeof city.province_name === 'string'
+          ? city.province_name
+          : typeof city.province === 'string'
+            ? city.province
+            : '';
+      }
+      continue;
+    }
+
+    citiesBySlug.set(slug, {
       name,
       slug,
+      aliases: Array.from(new Set(aliases)),
       image: typeof city.image === 'string'
         ? city.image
         : typeof city.image_url === 'string'
@@ -66,5 +93,5 @@ export async function fetchSupabaseCities(): Promise<CityItem[]> {
     });
   }
 
-  return cities;
+  return Array.from(citiesBySlug.values());
 }

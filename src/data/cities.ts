@@ -1,6 +1,7 @@
 export interface CityItem {
   name: string;
   slug: string;
+  aliases?: string[];
   image?: string;
   description?: string;
   province_name?: string;
@@ -9,7 +10,12 @@ export interface CityItem {
   tagline?: string;
 }
 
-export function cityToSlug(cityName: string): string {
+export function normalizeCityName(cityName: string): string {
+  const clean = cityName.trim();
+  return clean.replace(/^(?:kabupaten|kab\.?)\s+/i, 'Kota ');
+}
+
+export function legacyCityToSlug(cityName: string): string {
   if (!cityName) return '';
   const clean = cityName.trim().toLowerCase();
 
@@ -17,6 +23,22 @@ export function cityToSlug(cityName: string): string {
   if (clean === 'kota malang') return 'kota-malang';
   if (clean === 'kota batu') return 'kota-batu';
   if (clean === 'kabupaten malang' || clean === 'kab. malang') return 'kabupaten-malang';
+  if (clean.includes('mana saja') || clean.includes('seluruh indonesia')) return 'bisa-dikirim-ke-mana-saja';
+
+  return clean
+    .replace(/[^\w\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/--+/g, '-')
+    .trim();
+}
+
+export function cityToSlug(cityName: string): string {
+  if (!cityName) return '';
+  const clean = normalizeCityName(cityName).toLowerCase();
+
+  if (clean.includes('malang raya')) return 'malang-raya';
+  if (clean === 'kota malang') return 'kota-malang';
+  if (clean === 'kota batu') return 'kota-batu';
   if (clean.includes('mana saja') || clean.includes('seluruh indonesia')) return 'bisa-dikirim-ke-mana-saja';
 
   return clean
@@ -36,8 +58,8 @@ export function parseProductCities(productCity: string | undefined | null): stri
 }
 
 function singleCityMatchesTarget(singleCity: string, targetCityName: string): boolean {
-  const tNorm = targetCityName.toLowerCase();
-  const pNorm = singleCity.toLowerCase();
+  const tNorm = normalizeCityName(targetCityName).toLowerCase();
+  const pNorm = normalizeCityName(singleCity).toLowerCase();
 
   if (pNorm.includes('mana saja') || pNorm.includes('seluruh indonesia')) return true;
   if (pNorm === tNorm) return true;
@@ -50,7 +72,7 @@ function singleCityMatchesTarget(singleCity: string, targetCityName: string): bo
 
 export function productMatchesCity(productCity: string | undefined | null, targetCityName: string): boolean {
   if (!targetCityName) return true;
-  const tNorm = targetCityName.toLowerCase();
+  const tNorm = normalizeCityName(targetCityName).toLowerCase();
 
   if (tNorm.includes('mana saja')) return true;
 

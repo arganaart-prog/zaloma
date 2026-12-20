@@ -10,7 +10,11 @@ export default defineConfig({
   devToolbar: { enabled: false },
   integrations: [
     sitemap({
-      filter: (page) => !page.includes('/admin') && !page.includes('/produk/detail')
+      filter: (page) =>
+        !page.includes('/admin')
+        && !page.includes('/produk/detail')
+        && !page.includes('/kota/kabupaten-')
+        && !page.includes('/kota/kab-')
     })
   ],
   vite: {

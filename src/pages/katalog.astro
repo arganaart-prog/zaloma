@@ -146,7 +146,7 @@ const dynamicCategories = mergeCategories(configCategories, deriveCategoriesFrom
   // Read URL query parameters
   const urlParams = new URLSearchParams(window.location.search);
   const searchParam = (urlParams.get('search') || '').toLowerCase().slice(0, 80);
-  const selectedCityName = (urlParams.get('cityName') || '').trim();
+  const selectedCityName = (urlParams.get('cityName') || '').trim().replace(/^(?:kabupaten|kab\.?)\s+/i, 'Kota ');
   const selectedCitySlug = urlParams.get('city') || '';
 
   function productMatchesSelectedCity(productCity) {
@@ -155,7 +155,7 @@ const dynamicCategories = mergeCategories(configCategories, deriveCategoriesFrom
     if (target.includes('mana saja')) return true;
     const cities = String(productCity || 'Malang Raya')
       .split(/,(?![^()]*\))/)
-      .map(c => c.trim().toLowerCase())
+      .map(c => c.trim().replace(/^(?:kabupaten|kab\.?)\s+/i, 'Kota ').toLowerCase())
       .filter(Boolean);
     return cities.some(product => {
       if (product.includes('mana saja') || product.includes('seluruh indonesia') || product === target) return true;

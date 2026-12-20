@@ -348,7 +348,7 @@ const customCategorySchema = {
 
 <script define:vars={{ SUPABASE_URL, SUPABASE_ANON_KEY, categorySlug, categoryName: category.name, isHandBouquet }}>
   const cityParams = new URLSearchParams(window.location.search);
-  const selectedCityName = cityParams.get('cityName') || '';
+  const selectedCityName = (cityParams.get('cityName') || '').trim().replace(/^(?:kabupaten|kab\.?)\s+/i, 'Kota ');
   const selectedCitySlug = cityParams.get('city') || '';
 
   function productMatchesSelectedCity(productCity) {
@@ -357,7 +357,7 @@ const customCategorySchema = {
     if (target.includes('mana saja')) return true;
     const cities = String(productCity || 'Malang Raya')
       .split(/,(?![^()]*\))/)
-      .map(c => c.trim().toLowerCase())
+      .map(c => c.trim().replace(/^(?:kabupaten|kab\.?)\s+/i, 'Kota ').toLowerCase())
       .filter(Boolean);
     return cities.some(product => {
       if (product.includes('mana saja') || product.includes('seluruh indonesia') || product === target) return true;

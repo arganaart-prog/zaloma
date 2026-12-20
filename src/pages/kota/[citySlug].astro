@@ -16,8 +16,9 @@ import DailyCategoryRotation from '../../components/DailyCategoryRotation.astro'
 import HomeLiveSync from '../../components/HomeLiveSync.astro';
 import { SITE_DOMAIN } from '../../data/constants';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../data/supabaseConfig';
-import { cityToSlug, productMatchesCity } from '../../data/cities';
+import { productMatchesCity, type CityItem } from '../../data/cities';
 import { withBase } from '../../utils/paths';
+import { fetchSupabaseCities } from '../../utils/supabaseCities';
 import { getRotatingHomeProducts } from '../../utils/rotatingProducts';
 import {
   getHomeDisplayProducts,
@@ -30,10 +31,11 @@ import { getCitySeoDescription, getCitySeoTitle } from '../../utils/seo';
 
 export async function getStaticPaths() {
   let allLiveProducts: any[] = [];
-  let dynamicCities: any[] = [];
+  let dynamicCities: CityItem[] = [];
   let configCategories: any[] = [];
 
   try {
+    dynamicCities = await fetchSupabaseCities();
     const res = await fetch(`${SUPABASE_URL}/rest/v1/products?select=*&order=created_at.desc`, {
       headers: {
         apikey: SUPABASE_ANON_KEY,
@@ -45,15 +47,6 @@ export async function getStaticPaths() {
       if (Array.isArray(data)) {
         allLiveProducts = data.filter(p => !p.slug.startsWith('_'));
         configCategories = extractConfigCategories(data);
-        const citiesConfig = data.find(p => p.slug === '_cities_config_');
-        if (citiesConfig && citiesConfig.description) {
-          try {
-            const parsed = JSON.parse(citiesConfig.description);
-            if (Array.isArray(parsed)) dynamicCities = parsed;
-          } catch (err) {
-            console.warn('[Zaloma Build] Konfigurasi kota Supabase tidak valid:', err);
-          }
-        }
       }
     } else {
       throw new Error(`Gagal mengambil konfigurasi kota: ${res.status} ${res.statusText}`);
@@ -64,27 +57,18 @@ export async function getStaticPaths() {
   }
 
   const combinedCities: any[] = [];
-  const seenSlugs = new Set<string>();
-
-  dynamicCities.forEach(c => {
-    const name = typeof c === 'string' ? c : (c && c.name);
-    if (!name) return;
-    const slug = typeof c === 'string' ? cityToSlug(c) : (c.slug || cityToSlug(name));
-    if (slug && !seenSlugs.has(slug)) {
-      seenSlugs.add(slug);
-      combinedCities.push({
-        name,
-        slug,
-        image: (c && (c.image || c.image_url)) || '',
-        description: (c && c.description) || `Pengiriman karangan bunga & buket area ${name}`,
-        tagline: (c && c.tagline) || `Area ${name} & Sekitarnya`,
-        seoTitle: (c && c.seoTitle) || getCitySeoTitle(name),
-        seoDescription: (c && c.seoDescription) || getCitySeoDescription(name)
-      });
-    }
+  dynamicCities.forEach((city) => {
+    combinedCities.push({
+      ...city,
+      image: city.image || '',
+      description: city.description || `Pengiriman karangan bunga & buket area ${city.name}`,
+      tagline: city.tagline || `Area ${city.name} & Sekitarnya`,
+      seoTitle: city.seoTitle || getCitySeoTitle(city.name),
+      seoDescription: city.seoDescription || getCitySeoDescription(city.name)
+    });
   });
 
-  return combinedCities.map(city => {
+  const cityPages = combinedCities.map(city => {
     const filteredProducts = allLiveProducts
       .filter(p => productMatchesCity(p.city, city.name))
       .map(p => ({
@@ -118,7 +102,25 @@ export async function getStaticPaths() {
       }
     };
   });
+
+  const claimedSlugs = new Set(cityPages.map((page) => page.params.citySlug));
+  const legacyRedirects = combinedCities.flatMap((city) =>
+    (city.aliases || [])
+      .filter((alias) => alias && !claimedSlugs.has(alias))
+      .map((alias) => {
+        claimedSlugs.add(alias);
+        return {
+          params: { citySlug: alias },
+          props: { redirectTo: `/kota/${city.slug}/` }
+        };
+      })
+  );
+
+  return [...cityPages, ...legacyRedirects];
 }
+
+const { redirectTo } = Astro.props;
+if (redirectTo) return Astro.redirect(redirectTo);
 
 const { city, products = [], configCategories = [] } = Astro.props;
 const { activeProducts } = getRotatingHomeProducts(getHomeDisplayProducts(products), 5);

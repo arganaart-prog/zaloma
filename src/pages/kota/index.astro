@@ -1,48 +1,17 @@
 
 ---
 import Layout from '../../layouts/Layout.astro';
-import { cityToSlug } from '../../data/cities';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../data/supabaseConfig';
+import { fetchSupabaseCities } from '../../utils/supabaseCities';
 import { WHATSAPP_NUMBER } from '../../data/constants';
 import { withBase } from '../../utils/paths';
 
-// The admin stores its city list in products._cities_config_.
-let dynamicCities: any[] = [];
-try {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/products?slug=eq._cities_config_&select=description&limit=1`, {
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`
-    }
-  });
-  if (!res.ok) throw new Error(`Supabase returned ${res.status} ${res.statusText}`);
-  const data = await res.json();
-  if (Array.isArray(data) && typeof data[0]?.description === 'string') {
-    const parsedCities = JSON.parse(data[0].description);
-    if (Array.isArray(parsedCities)) dynamicCities = parsedCities;
-  }
-} catch (err) {
-  console.error('[Zaloma Build] Gagal memuat konfigurasi kota:', err);
-  throw err;
-}
-
-const cityMap = new Map<string, any>();
-dynamicCities.forEach(c => {
-  const rawName = typeof c === 'string' ? c : (c && c.name) || '';
-  if (!rawName) return;
-  const slug = typeof c === 'object' && c && c.slug ? c.slug : cityToSlug(rawName);
-  if (!slug || cityMap.has(slug)) return;
-
-  cityMap.set(slug, {
-    name: rawName,
-    slug,
-    image: (typeof c === 'object' && c && (c.image || c.image_url)) || '/images/galeri/gallery-2.webp',
-    description: (typeof c === 'object' && c && c.description) || `Florist partner pengiriman karangan bunga & buket segar di ${rawName}.`,
-    province: (typeof c === 'object' && c && (c.province_name || c.province)) || 'Area Pengiriman'
-  });
-});
-
-const allCities = Array.from(cityMap.values());
+const dynamicCities = await fetchSupabaseCities();
+const allCities = dynamicCities.map((city) => ({
+  ...city,
+  image: city.image || '/images/galeri/gallery-2.webp',
+  description: city.description || `Florist partner pengiriman karangan bunga & buket segar di ${city.name}.`,
+  province: city.province_name || 'Area Pengiriman'
+}));
 
 // Group cities by Province (Persis Sekarsari)
 const groupMap = new Map<string, any[]>();

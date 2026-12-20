@@ -1091,7 +1091,9 @@ const productSchema = {
 
 <script is:inline>
   const requestedCity = new URLSearchParams(window.location.search).get('cityName')?.trim();
-  const selectedCityName = requestedCity && requestedCity.length <= 120 ? requestedCity : '';
+  const selectedCityName = requestedCity && requestedCity.length <= 120
+    ? requestedCity.replace(/^(?:kabupaten|kab\.?)\s+/i, 'Kota ')
+    : '';
 
   window.applySelectedCityContext = (productName, priceLabel) => {
     if (!selectedCityName) return;
@@ -1229,7 +1231,9 @@ function splitShippingAreas(value) {
   const rawArea = String(value || '').trim();
   if (!rawArea) return [];
 
-  const areas = rawArea.replace(/[()]/g, '').split(',').map((item) => item.trim()).filter(Boolean);
+  const areas = rawArea.replace(/\(/g, ',').replace(/\)/g, '').split(',')
+    .map((item) => item.trim().replace(/^(?:kabupaten|kab\.?)\s+/i, 'Kota '))
+    .filter(Boolean);
   return areas.filter((item, index) => areas.findIndex((other) => other.toLowerCase() === item.toLowerCase()) === index);
 }
 
@@ -1298,7 +1302,8 @@ async function syncProductDetail() {
         .split(/Cara Pemesanan Cepat via WhatsApp:/i)[0]
         .trim();
       const size = descriptionValue.match(/(?:^|\s)\[Ukuran:\s*([^\]]+)\]/im)?.[1]?.trim();
-      const requestedCityName = new URLSearchParams(window.location.search).get('cityName')?.trim();
+      const requestedCityName = new URLSearchParams(window.location.search).get('cityName')?.trim()
+        .replace(/^(?:kabupaten|kab\.?)\s+/i, 'Kota ');
       const city = requestedCityName && requestedCityName.length <= 120 ? requestedCityName : (p.city || 'Malang');
       const areas = splitShippingAreas(city);
       const primaryArea = areas[0] || 'Malang';
