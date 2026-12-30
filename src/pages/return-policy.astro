@@ -1,0 +1,115 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import WhatsAppButton from '../components/WhatsAppButton.astro';
+import { WHATSAPP_LABEL } from '../data/constants';
+import { withBase } from '../utils/paths';
+
+const title = 'Kebijakan Pengembalian & Refund (Return Policy) Zaloma Florist';
+const description = 'Kebijakan Pengembalian (Return Policy), pembatalan pesanan, penggantian rangkaian, dan pengembalian dana Zaloma Florist.';
+const lastUpdated = '30 Desember 2026';
+
+const policies = [
+  {
+    title: 'Karakteristik Produk Bunga Segar & Pesanan Custom',
+    body: 'Produk Zaloma Florist berupa karangan bunga segar, bunga papan, standing flower, hand bouquet, paper flower, bunga meja, dan tanaman ucapan dirangkai secara khusus sesuai detail pesanan pelanggan. Karena sifat produk yang mudah layu (perishable) dan dibuat custom, pengembalian fisik secara umum tidak berlaku kecuali terdapat ketidaksesuaian atau kerusakan akibat kesalahan pengerjaan maupun pengiriman dari pihak kami.',
+  },
+  {
+    title: 'Pembatalan dan Perubahan Pesanan',
+    body: 'Pembatalan atau perubahan jadwal dapat dipertimbangkan apabila pesanan belum mulai diproduksi. Jika bahan bunga sudah disiapkan, papan sudah diproses, atau florist telah memulai perangkaian, biaya yang sudah berjalan dapat diperhitungkan atau dipotong dari pembayaran yang telah masuk.',
+  },
+  {
+    title: 'Syarat Pengajuan Komplain & Penggantian',
+    body: 'Apabila terdapat ketidaksesuaian pada hasil rangkaian, kesalahan penulisan ucapan dari pihak kami, atau kerusakan signifikan saat produk tiba di lokasi, silakan segera sampaikan kepada admin melalui WhatsApp resmi Zaloma Florist maksimal 1x24 jam setelah pesanan diterima dengan menyertakan foto kondisi produk dan kronologi singkat agar dapat segera ditindaklanjuti.',
+  },
+  {
+    title: 'Bentuk Penyelesaian (Perbaikan, Penggantian, atau Refund)',
+    body: 'Setelah laporan diverifikasi oleh tim admin, solusi yang diberikan dapat berupa perbaikan rangkaian di lokasi, pengiriman ulang komponen bunga yang rusak, penggantian produk, atau pengembalian dana (refund) sebagian/penuh sesuai tingkat ketidaksesuaian yang terjadi.',
+  },
+  {
+    title: 'Kondisi yang Tidak Termasuk Pengembalian',
+    body: 'Pengajuan penggantian atau pengembalian dana tidak berlaku apabila ketidaksesuaian disebabkan oleh kesalahan data dari pelanggan (seperti ejaan nama, teks ucapan, alamat tujuan, atau nomor kontak penerima), penerima tidak berada di lokasi saat pengantaran sesuai jadwal, atau perubahan kondisi bunga akibat penyimpanan setelah serah terima.',
+  },
+  {
+    title: 'Proses Pengembalian Dana (Refund)',
+    body: 'Apabila disepakati pengembalian dana, proses transfer balik dilakukan ke rekening resmi pemesan setelah konfirmasi admin, dengan estimasi waktu 1 sampai 3 hari kerja perbankan.',
+  },
+  {
+    title: 'Perubahan Kebijakan',
+    body: 'Zaloma Florist dapat memperbarui Kebijakan Pengembalian ini sewaktu-waktu untuk menyesuaikan kebutuhan layanan dan operasional. Versi terbaru akan selalu ditampilkan pada halaman ini.',
+  },
+];
+---
+
+<Layout title={title} description={description}>
+  <section class="bg-primary text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <div class="[&_a]:text-white/78 [&_span]:text-white">
+        <Breadcrumb items={[{ label: 'Return Policy' }]} />
+      </div>
+
+      <div class="mt-8 grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8 lg:gap-12 items-end">
+        <div>
+          <span class="inline-flex rounded-full border border-secondary/45 bg-white/8 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.18em] text-secondary-light">
+            Kebijakan Pengembalian
+          </span>
+          <h1 class="mt-5 max-w-3xl font-serif text-3xl sm:text-5xl font-bold leading-tight">Return Policy Zaloma Florist</h1>
+          <p class="mt-4 max-w-3xl text-sm sm:text-base leading-relaxed text-white/78">
+            Halaman ini menjelaskan ketentuan pembatalan, pengajuan komplain, perbaikan atau penggantian rangkaian, serta proses pengembalian dana di Zaloma Florist.
+          </p>
+        </div>
+
+        <div class="rounded-lg border border-white/15 bg-white/10 p-5 backdrop-blur-sm">
+          <p class="text-xs font-bold uppercase tracking-[0.16em] text-secondary-light">Terakhir diperbarui</p>
+          <p class="mt-2 font-serif text-2xl font-bold">{lastUpdated}</p>
+          <p class="mt-3 text-sm leading-relaxed text-white/72">Setiap pesanan didokumentasikan sebelum berangkat dan saat tiba untuk menjaga transparansi layanan.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-clean-ivory/70 py-14 sm:py-18">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-8 lg:gap-12">
+        <div class="grid gap-5">
+          {policies.map((item, index) => (
+            <article class="rounded-lg border border-soft-cream/75 bg-white p-6 sm:p-7 shadow-[0_14px_38px_rgba(15,23,42,0.045)]">
+              <div class="flex flex-col sm:flex-row gap-4 sm:gap-5">
+                <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <div>
+                  <h2 class="font-serif text-xl sm:text-2xl font-bold text-slate-800">{item.title}</h2>
+                  <p class="mt-3 text-sm leading-relaxed text-slate-600">{item.body}</p>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <aside class="lg:sticky lg:top-24 h-fit space-y-5">
+          <div class="rounded-lg border border-soft-cream/70 bg-white p-6 shadow-[0_22px_54px_rgba(63,75,55,0.1)]">
+            <p class="font-serif text-2xl font-bold text-primary">Ajukan Komplain / Bantuan</p>
+            <p class="mt-3 text-sm leading-relaxed text-slate-600">
+              Jika ada ketidaksesuaian pada pesanan Anda, segera hubungi admin dengan menyertakan foto rangkaian dan detail pesanan.
+            </p>
+            <p class="mt-4 text-sm font-semibold text-slate-700">WhatsApp: {WHATSAPP_LABEL}</p>
+            <div class="mt-5">
+              <WhatsAppButton whatsappText="Halo Zaloma Florist, saya ingin menanyakan kebijakan pengembalian atau melaporkan kendala pesanan." text="Hubungi Admin" className="w-full justify-center" />
+            </div>
+          </div>
+
+          <div class="rounded-lg border border-soft-cream/70 bg-primary p-6 text-white">
+            <p class="font-serif text-xl font-bold">Halaman terkait</p>
+            <div class="mt-4 grid gap-3 text-sm">
+              <a href={withBase('/syarat-ketentuan/')} class="rounded-md bg-white/10 px-4 py-3 text-white/86 transition-colors hover:bg-white/18">Syarat &amp; Ketentuan</a>
+              <a href={withBase('/kebijakan-privasi/')} class="rounded-md bg-white/10 px-4 py-3 text-white/86 transition-colors hover:bg-white/18">Kebijakan Privasi</a>
+              <a href={withBase('/faq/')} class="rounded-md bg-white/10 px-4 py-3 text-white/86 transition-colors hover:bg-white/18">FAQ Zaloma Florist</a>
+              <a href={withBase('/cara-pesan/')} class="rounded-md bg-white/10 px-4 py-3 text-white/86 transition-colors hover:bg-white/18">Cara Pesan</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</Layout>
